@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CosmoParams.hpp"
 #include "ColorMap.hpp"
+#include "CosmoParams.hpp"
 #include "MapTexFormat.hpp"
 #include "Projection.hpp"
 #include "SkyFrame.hpp"
@@ -59,7 +59,7 @@ struct AppSettings
     // Theoretical CMB spectrum overplotted on the power spectrum
     int theoryPreset        = 0; // TheoryPreset
     QString theoryFile;          // for the custom preset
-    int theoryUnit          = 0; // TheoryUnit: the maps' unit (uK, mK, K)
+    int theoryUnit = 0;          // TheoryUnit: the maps' unit (uK, mK, K)
     CosmoParams theoryCosmo;     // Planck preset: the base LCDM parameters
 
     // Key bindings that differ from the built-in ones: command id -> key

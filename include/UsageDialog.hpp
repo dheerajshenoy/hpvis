@@ -32,7 +32,7 @@ private:
     void showSection(int row);
 
     QList<Section> m_sections;
-    QLineEdit *m_search      = nullptr;
-    QListWidget *m_list      = nullptr;
-    QTextBrowser *m_browser  = nullptr;
+    QLineEdit *m_search     = nullptr;
+    QListWidget *m_list     = nullptr;
+    QTextBrowser *m_browser = nullptr;
 };

@@ -17,8 +17,8 @@ namespace
 PixelWindow
 readWindow(int nside)
 {
-    const QString name = QString("pixel_window_n%1.fits")
-                             .arg(nside, 4, 10, QLatin1Char('0'));
+    const QString name
+        = QString("pixel_window_n%1.fits").arg(nside, 4, 10, QLatin1Char('0'));
     QFile resource(":/resources/pixwin/" + name);
     if (!resource.open(QIODevice::ReadOnly))
         throw std::runtime_error(
@@ -94,7 +94,12 @@ void
 applyPixelWindow(Spectra &s, const PixelWindow &w, bool multiply, int bandwidth)
 {
     const int size = int(std::min(w.T.size(), w.P.size()));
-    enum Kind { TT, PP, TP };
+    enum Kind
+    {
+        TT,
+        PP,
+        TP
+    };
     auto factor = [&](Kind k, int l)
     {
         const double t = w.T[size_t(l)], p = w.P[size_t(l)];
@@ -107,7 +112,7 @@ applyPixelWindow(Spectra &s, const PixelWindow &w, bool multiply, int bandwidth)
             return int(i) < size ? factor(k, int(i)) : std::nan("");
         const double half = 0.5 * std::max(1, bandwidth);
         const int lo      = std::max(0, int(std::ceil(s.ell[i] - half)));
-        const int hi      = std::min(size - 1, int(std::floor(s.ell[i] + half)));
+        const int hi = std::min(size - 1, int(std::floor(s.ell[i] + half)));
         if (hi < lo)
             return std::nan("");
         double sum = 0.0;

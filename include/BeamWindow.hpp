@@ -17,9 +17,9 @@ BeamWindow
 gaussianBeam(double fwhmArcmin, int lmax);
 
 // Reads B_l from a file. FITS tables: the temperature beam from the column
-// named TEMPERATURE / TT / T (else the first one) and the polarization beam from
-// POLARIZATION / EE / E / GRAD / ELECTRIC, when there is one; without it the
-// polarization beam is the temperature one. .npy and text files (see
+// named TEMPERATURE / TT / T (else the first one) and the polarization beam
+// from POLARIZATION / EE / E / GRAD / ELECTRIC, when there is one; without it
+// the polarization beam is the temperature one. .npy and text files (see
 // readPixelWindow): one beam, used for both. Throws std::runtime_error.
 BeamWindow
 readBeamWindow(const QString &path);

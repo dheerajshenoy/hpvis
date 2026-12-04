@@ -1,7 +1,7 @@
 #pragma once
 
-#include "healpix_map.h"
 #include "SkyFrame.hpp"
+#include "healpix_map.h"
 
 #include <QDialog>
 #include <QPointer>
@@ -42,7 +42,7 @@ private:
 
     std::function<View *()> m_currentView;
     QPointer<View> m_view;
-    long m_nside = 0;
+    long m_nside  = 0;
     bool m_hasPol = false; // the map's HDU has T, Q and U columns
 
     QLabel *m_source             = nullptr;

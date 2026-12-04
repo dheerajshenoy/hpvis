@@ -41,10 +41,18 @@ filterWindow(const FilterOptions &o, int analysisLmax)
         const double fall = 1.0 - edge(l - (o.lmax + 1), o.taper, o.taperWidth);
         switch (o.type)
         {
-        case FilterType::LowPass: w[l] = fall; break;
-        case FilterType::HighPass: w[l] = rise; break;
-        case FilterType::BandPass: w[l] = rise * fall; break;
-        case FilterType::BandStop: w[l] = 1.0 - rise * fall; break;
+            case FilterType::LowPass:
+                w[l] = fall;
+                break;
+            case FilterType::HighPass:
+                w[l] = rise;
+                break;
+            case FilterType::BandPass:
+                w[l] = rise * fall;
+                break;
+            case FilterType::BandStop:
+                w[l] = 1.0 - rise * fall;
+                break;
         }
     }
     return w;
@@ -76,7 +84,7 @@ filterMap(const Healpix_Map<float> &in, const FilterOptions &o)
         }
 
         const std::vector<double> window = filterWindow(o, lmax);
-        long unseen = 0;
+        long unseen                      = 0;
         arr<double> weights(2 * nside);
         weights.fill(1.0);
         Alm<xcomplex<double>> aT(lmax, lmax), aE(lmax, lmax), aB(lmax, lmax);
@@ -86,8 +94,8 @@ filterMap(const Healpix_Map<float> &in, const FilterOptions &o)
             Healpix_Map<double> mT = toDouble(*src[0], unseen),
                                 mQ = toDouble(*src[1], unseen),
                                 mU = toDouble(*src[2], unseen);
-            map2alm_pol_iter(mT, mQ, mU, aT, aE, aB,
-                             std::max(0, o.iterations), weights);
+            map2alm_pol_iter(mT, mQ, mU, aT, aE, aB, std::max(0, o.iterations),
+                             weights);
             aT.ScaleL(window);
             aE.ScaleL(window);
             aB.ScaleL(window);

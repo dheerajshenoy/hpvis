@@ -1,13 +1,13 @@
 #include "RandomMap.hpp"
-#include "PixelWindow.hpp"
 
+#include "PixelWindow.hpp"
+#include "Unseen.hpp"
 #include "alm.h"
 #include "alm_healpix_tools.h"
 #include "alm_powspec_tools.h"
 #include "healpix_cxx/error_handling.h"
 #include "planck_rng.h"
 #include "powspec.h"
-#include "Unseen.hpp"
 
 #include <QList>
 #include <QtConcurrent>
@@ -27,16 +27,16 @@ blockSeed(unsigned seed, long i)
 {
     std::uint64_t z = (std::uint64_t(seed) << 32) + std::uint64_t(i)
                       + 0x9e3779b97f4a7c15ULL;
-    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
-    z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+    z               = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    z               = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
     return z ^ (z >> 31);
 }
 
 std::shared_ptr<Healpix_Map<float>>
 noiseMap(const RandomOptions &o)
 {
-    auto map = std::make_shared<Healpix_Map<float>>(int(o.nside), RING,
-                                                    SET_NSIDE);
+    auto map
+        = std::make_shared<Healpix_Map<float>>(int(o.nside), RING, SET_NSIDE);
     const long npix = map->Npix();
     QList<long> blocks;
     for (long b = 0; b * kBlock < npix; ++b)
@@ -86,14 +86,16 @@ cmbMaps(const RandomOptions &o, RandomResult &r)
     if (pol && spectra.EE.size() < 3)
         throw PlanckError("the theory spectrum has no EE column");
 
-    const int lmax = int(std::min<long>(3 * o.nside - 1,
-                                        long(spectra.TT.size()) - 1));
-    r.lmax         = lmax;
+    const int lmax
+        = int(std::min<long>(3 * o.nside - 1, long(spectra.TT.size()) - 1));
+    r.lmax            = lmax;
     const double fwhm = o.fwhmArcmin / 60.0 * M_PI / 180.0;
     planck_rng rng(int(o.seed & 0x7fffffff));
 
     auto at = [](const std::vector<double> &v, int l)
-    { return l < int(v.size()) ? finiteOrZero(v[size_t(l)]) : 0.0; };
+    {
+        return l < int(v.size()) ? finiteOrZero(v[size_t(l)]) : 0.0;
+    };
 
     if (!pol)
     {
@@ -115,13 +117,13 @@ cmbMaps(const RandomOptions &o, RandomResult &r)
     PowSpec ps(4, lmax);
     for (int l = 0; l <= lmax; ++l)
     {
-        ps.tt(l) = std::max(0.0, at(spectra.TT, l));
-        ps.gg(l) = std::max(0.0, at(spectra.EE, l));
-        ps.cc(l) = std::max(0.0, at(spectra.BB, l));
-        ps.tg(l) = at(spectra.TE, l);
+        ps.tt(l)           = std::max(0.0, at(spectra.TT, l));
+        ps.gg(l)           = std::max(0.0, at(spectra.EE, l));
+        ps.cc(l)           = std::max(0.0, at(spectra.BB, l));
+        ps.tg(l)           = at(spectra.TE, l);
         // A correlation cannot exceed sqrt(TT * EE)
         const double limit = std::sqrt(ps.tt(l) * ps.gg(l));
-        ps.tg(l) = std::clamp(ps.tg(l), -limit, limit);
+        ps.tg(l)           = std::clamp(ps.tg(l), -limit, limit);
     }
     Alm<xcomplex<float>> aT(lmax, lmax), aE(lmax, lmax), aB(lmax, lmax);
     create_alm_pol(ps, aT, aE, aB, rng);
@@ -170,12 +172,12 @@ generateRandomMap(const RandomOptions &options)
     }
     catch (const PlanckError &e) // not derived from std::exception
     {
-        r = RandomResult();
+        r       = RandomResult();
         r.error = QString::fromStdString(e.what());
     }
     catch (const std::exception &e)
     {
-        r = RandomResult();
+        r       = RandomResult();
         r.error = QString::fromUtf8(e.what());
     }
     return r;

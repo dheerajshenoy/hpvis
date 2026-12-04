@@ -1,10 +1,10 @@
-#include "argparse.hpp"
-#include "Unseen.hpp"
-#include "Parallel.hpp"
 #include "FitsInfo.hpp"
 #include "HpVis.hpp"
 #include "NpyReader.hpp"
 #include "OpenGLWidget.hpp"
+#include "Parallel.hpp"
+#include "Unseen.hpp"
+#include "argparse.hpp"
 
 #include <QApplication>
 #include <algorithm>
@@ -26,7 +26,7 @@ addArguments(argparse::ArgumentParser &parser)
         .metavar("HDU")
         .scan<'i', int>()
         .help("HDU to visualize (default: first map HDU; for a .npz, the "
-               "array number shown by --info; ignored for .npy)");
+              "array number shown by --info; ignored for .npy)");
 
     parser.add_argument("-c", "--column")
         .metavar("COLUMN")
@@ -192,9 +192,8 @@ printStats(const QString &path, int hdu, int column, const QString &columnName)
         double max = std::numeric_limits<double>::lowest();
         long n     = 0;
     };
-    const Acc acc = parallel::reduceRange<Acc>(
-        map.Npix(),
-        [&](long begin, long end)
+    const Acc acc    = parallel::reduceRange<Acc>(map.Npix(),
+                                                  [&](long begin, long end)
     {
         Acc a;
         for (long i = begin; i < end; ++i)
@@ -219,7 +218,7 @@ printStats(const QString &path, int hdu, int column, const QString &columnName)
     });
     const double sum = acc.sum, sum2 = acc.sum2;
     const double min = acc.min, max = acc.max;
-    const long n     = acc.n;
+    const long n = acc.n;
     if (n == 0)
         throw std::runtime_error("map has no valid pixels");
 

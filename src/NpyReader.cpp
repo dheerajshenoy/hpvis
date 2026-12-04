@@ -1,16 +1,15 @@
 #include "NpyReader.hpp"
 
-#include <cstdint>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <functional>
 #include <mutex>
-#include <set>
 #include <regex>
+#include <set>
 #include <stdexcept>
-
 #include <zip.h>
 
 namespace
@@ -37,9 +36,9 @@ struct Header
 {
     std::vector<size_t> shape;
     std::string descr;
-    char kind     = 0;
-    int size      = 0;
-    bool fortran  = false;
+    char kind    = 0;
+    int size     = 0;
+    bool fortran = false;
 };
 
 Header
@@ -49,7 +48,7 @@ parseHeader(const Reader &read)
     if (!read(magic, 8) || std::memcmp(magic, "\x93NUMPY", 6) != 0)
         throw std::runtime_error("not a .npy file (bad magic)");
 
-    const int major = static_cast<unsigned char>(magic[6]);
+    const int major    = static_cast<unsigned char>(magic[6]);
     uint32_t headerLen = 0;
     if (major == 1)
     {
@@ -87,7 +86,8 @@ parseHeader(const Reader &read)
                           std::regex("'fortran_order'\\s*:\\s*(True|False)")))
         h.fortran = (m[1] == "True");
 
-    if (!std::regex_search(header, m, std::regex("'shape'\\s*:\\s*\\(([^)]*)\\)")))
+    if (!std::regex_search(header, m,
+                           std::regex("'shape'\\s*:\\s*\\(([^)]*)\\)")))
         throw std::runtime_error("missing shape in .npy header");
     {
         const std::string s = m[1];
@@ -111,10 +111,10 @@ parseHeader(const Reader &read)
     if (order != '<' && order != '|' && order != '=')
         throw std::runtime_error("unsupported .npy dtype '" + descr + "'");
     const bool intKind = h.kind == 'i' || h.kind == 'u';
-    const bool ok      = (h.kind == 'f' && (h.size == 4 || h.size == 8))
-                    || (intKind
-                        && (h.size == 1 || h.size == 2 || h.size == 4
-                            || h.size == 8));
+    const bool ok
+        = (h.kind == 'f' && (h.size == 4 || h.size == 8))
+          || (intKind
+              && (h.size == 1 || h.size == 2 || h.size == 4 || h.size == 8));
     if (!ok)
         throw std::runtime_error("unsupported .npy dtype '" + descr + "'");
     return h;
@@ -143,7 +143,7 @@ readData(const Header &h, const Reader &read, bool capped)
         throw std::runtime_error("file is smaller than its header says");
 
     std::vector<float> data(count);
-    const char *p = raw.data();
+    const char *p   = raw.data();
     const char kind = h.kind;
     const int size  = h.size;
     if (kind == 'f' && size == 4)
@@ -224,7 +224,7 @@ using ZipFilePtr = std::unique_ptr<zip_file_t, ZipFileCloser>;
 ZipPtr
 openZip(const std::string &path)
 {
-    int err     = 0;
+    int err    = 0;
     zip_t *zip = zip_open(path.c_str(), ZIP_RDONLY, &err);
     if (!zip)
     {
@@ -338,8 +338,8 @@ loadHeader(const std::string &path, int array)
     {
         ZipPtr zip           = openZip(path);
         const zip_uint64_t i = memberIndex(zip.get(), array);
-        return withMember(zip.get(), i, [](const Reader &read)
-        { return parseHeader(read); });
+        return withMember(zip.get(), i,
+                          [](const Reader &read) { return parseHeader(read); });
     }
     std::ifstream in(path, std::ios::binary);
     if (!in)
@@ -388,16 +388,16 @@ scanNumpy(const std::string &path)
     FitsInfo info;
     if (!isNpzPath(path))
     {
-        info.kind     = MapFileKind::Npy;
-        info.hduCount = 1;
+        info.kind      = MapFileKind::Npy;
+        info.hduCount  = 1;
         const Header h = loadHeader(path, 0);
         if (nsideOf(h.shape.back()))
             info.hdus.append(hduOf(1, QString(), h));
         return info;
     }
 
-    info.kind = MapFileKind::Npz;
-    ZipPtr zip = openZip(path);
+    info.kind           = MapFileKind::Npz;
+    ZipPtr zip          = openZip(path);
     const zip_int64_t n = zip_get_num_entries(zip.get(), 0);
     for (zip_int64_t i = 0; i < n; ++i)
     {
@@ -407,8 +407,8 @@ scanNumpy(const std::string &path)
         ++info.hduCount;
         try
         {
-            const Header h = withMember(zip.get(), zip_uint64_t(i),
-                                        [](const Reader &read)
+            const Header h
+                = withMember(zip.get(), zip_uint64_t(i), [](const Reader &read)
             { return parseHeader(read); });
             if (nsideOf(h.shape.back()))
                 info.hdus.append(

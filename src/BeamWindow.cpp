@@ -1,8 +1,8 @@
 #include "BeamWindow.hpp"
 
+#include "Resolution.hpp"
 #include "healpix_cxx/error_handling.h"
 #include "healpix_cxx/fitshandle.h"
-#include "Resolution.hpp"
 
 #include <cmath>
 #include <numbers>
@@ -48,16 +48,19 @@ readBeamWindow(const QString &path)
                 bool tNamed = false;
                 for (int c = 1; c <= f.ncols(); ++c)
                 {
-                    const QString n
-                        = QString::fromStdString(f.colname(c)).trimmed().toUpper();
-                    if (!tNamed && (n.startsWith("TEMP") || n == "TT" || n == "T"))
+                    const QString n = QString::fromStdString(f.colname(c))
+                                          .trimmed()
+                                          .toUpper();
+                    if (!tNamed
+                        && (n.startsWith("TEMP") || n == "TT" || n == "T"))
                     {
                         tCol   = c;
                         tNamed = true;
                     }
                     else if (!pCol
                              && (n.startsWith("POL") || n == "EE" || n == "E"
-                                 || n.startsWith("GRAD") || n.startsWith("ELEC")))
+                                 || n.startsWith("GRAD")
+                                 || n.startsWith("ELEC")))
                         pCol = c;
                 }
                 f.read_entire_column(tCol, b.T);

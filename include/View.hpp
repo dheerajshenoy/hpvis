@@ -2,10 +2,10 @@
 
 #include "ColorMap.hpp"
 #include "FitsInfo.hpp"
-#include "healpix_map.h"
 #include "MapColumn.hpp"
 #include "OpenGLWidget.hpp"
 #include "PixelOrdering.hpp"
+#include "healpix_map.h"
 
 #include <QVBoxLayout>
 #include <QWidget>
@@ -53,8 +53,9 @@ public:
                         SkyFrame frame);
     // The same with several columns (e.g. T, Q and U), shown one at a time
     // through the column selector. `current` is the one shown first.
-    void setComputedColumns(std::vector<ComputedColumn> columns, const QString &title,
-                            SkyFrame frame, int current = 0);
+    void setComputedColumns(std::vector<ComputedColumn> columns,
+                            const QString &title, SkyFrame frame,
+                            int current = 0);
     const std::vector<ComputedColumn> &computedColumns() const
     {
         return m_columns;

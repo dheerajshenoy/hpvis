@@ -2,9 +2,9 @@
 
 #include <QFileInfo>
 #include <QFontMetricsF>
+#include <QPageSize>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPageSize>
 #include <QPdfWriter>
 #include <QSvgGenerator>
 #include <algorithm>
@@ -24,9 +24,11 @@ niceTicks(double lo, double hi, int count)
     const double raw  = (hi - lo) / count;
     const double mag  = std::pow(10.0, std::floor(std::log10(raw)));
     const double norm = raw / mag;
-    const double step
-        = (norm < 1.5 ? 1.0 : norm < 3.5 ? 2.0 : norm < 7.5 ? 5.0 : 10.0)
-          * mag;
+    const double step = (norm < 1.5   ? 1.0
+                         : norm < 3.5 ? 2.0
+                         : norm < 7.5 ? 5.0
+                                      : 10.0)
+                        * mag;
     for (double v = std::ceil(lo / step) * step; v <= hi + step * 1e-9;
          v += step)
         out << (std::abs(v) < step * 1e-9 ? 0.0 : v);
@@ -53,15 +55,17 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
     const QColor ink = plot.screenColors ? plot.foreground : QColor(20, 20, 20);
     const QColor gridColor
         = plot.screenColors
-              ? QColor::fromRgbF(
-                  plot.foreground.redF() * 0.16 + plot.background.redF() * 0.84,
-                  plot.foreground.greenF() * 0.16
-                      + plot.background.greenF() * 0.84,
-                  plot.foreground.blueF() * 0.16
-                      + plot.background.blueF() * 0.84)
+              ? QColor::fromRgbF(plot.foreground.redF() * 0.16
+                                     + plot.background.redF() * 0.84,
+                                 plot.foreground.greenF() * 0.16
+                                     + plot.background.greenF() * 0.84,
+                                 plot.foreground.blueF() * 0.16
+                                     + plot.background.blueF() * 0.84)
               : QColor(225, 225, 225);
     auto curveColor = [&plot](const QColor &c)
-    { return plot.screenColors ? c : forPaper(c); };
+    {
+        return plot.screenColors ? c : forPaper(c);
+    };
 
     QFont font = p.font();
     font.setPixelSize(std::max(8.0, rect.height() / 40.0));
@@ -75,24 +79,27 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
 
     // Axis space: log10 for a log axis (its range is positive), else as is
     auto lin = [](double v, bool log)
-    { return log ? std::log10(std::max(v, 1e-300)) : v; };
+    {
+        return log ? std::log10(std::max(v, 1e-300)) : v;
+    };
     const double xlo = lin(plot.xMin, plot.logX);
     const double xhi = lin(plot.xMax, plot.logX);
     const double ylo = lin(plot.yMin, plot.logY);
     const double yhi = lin(plot.yMax, plot.logY);
-    if (area.width() <= 0 || area.height() <= 0 || !(xhi > xlo)
-        || !(yhi > ylo))
+    if (area.width() <= 0 || area.height() <= 0 || !(xhi > xlo) || !(yhi > ylo))
     {
         p.restore();
         return;
     }
     auto px = [&](double v)
     {
-        return area.left() + (lin(v, plot.logX) - xlo) / (xhi - xlo) * area.width();
+        return area.left()
+               + (lin(v, plot.logX) - xlo) / (xhi - xlo) * area.width();
     };
     auto py = [&](double v)
     {
-        return area.bottom() - (lin(v, plot.logY) - ylo) / (yhi - ylo) * area.height();
+        return area.bottom()
+               - (lin(v, plot.logY) - ylo) / (yhi - ylo) * area.height();
     };
 
     // Ticks in axis space (decades for a log axis)
@@ -106,10 +113,10 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
             t << e;
         return t;
     };
-    const QVector<double> xt
-        = ticksOf(xlo, xhi, plot.logX, std::max(2, int(area.width() / (7 * lh))));
-    const QVector<double> yt
-        = ticksOf(ylo, yhi, plot.logY, std::max(2, int(area.height() / (4 * lh))));
+    const QVector<double> xt = ticksOf(
+        xlo, xhi, plot.logX, std::max(2, int(area.width() / (7 * lh))));
+    const QVector<double> yt = ticksOf(
+        ylo, yhi, plot.logY, std::max(2, int(area.height() / (4 * lh))));
 
     // "10" with the exponent raised, or the number
     auto label = [&](double t, bool log) -> QString
@@ -130,8 +137,9 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
         p.setFont(font);
         p.drawText(QPointF(x0, bl), base);
         p.setFont(small);
-        p.drawText(QPointF(x0 + fm.horizontalAdvance(base), bl - fm.ascent() * 0.45),
-                   exp);
+        p.drawText(
+            QPointF(x0 + fm.horizontalAdvance(base), bl - fm.ascent() * 0.45),
+            exp);
         p.setFont(font);
     };
 
@@ -144,7 +152,8 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
     }
     for (double t : yt)
     {
-        const double y = area.bottom() - (t - ylo) / (yhi - ylo) * area.height();
+        const double y
+            = area.bottom() - (t - ylo) / (yhi - ylo) * area.height();
         p.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
     }
 
@@ -198,7 +207,8 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
     }
     for (double t : yt)
     {
-        const double y = area.bottom() - (t - ylo) / (yhi - ylo) * area.height();
+        const double y
+            = area.bottom() - (t - ylo) / (yhi - ylo) * area.height();
         p.setPen(ink);
         p.drawLine(QPointF(area.left() - tick, y), QPointF(area.left(), y));
         if (plot.logY)
@@ -232,7 +242,8 @@ paint(QPainter &p, const QRectF &rect, const Plot &plot)
                          area.top() + lh * 0.3, w + sw + 3 * pad,
                          plot.curves.size() * lh * 1.2 + 2 * pad - lh * 0.2);
         p.setPen(QPen(gridColor, 0.0));
-        QColor boxFill = plot.screenColors ? plot.background : QColor(Qt::white);
+        QColor boxFill
+            = plot.screenColors ? plot.background : QColor(Qt::white);
         boxFill.setAlpha(220);
         p.setBrush(boxFill);
         p.drawRect(box);

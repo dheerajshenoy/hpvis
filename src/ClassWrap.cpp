@@ -3,9 +3,9 @@
 
 #include "class.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <algorithm>
 #include <cstring>
 #include <numbers>
 #include <stdexcept>
@@ -33,16 +33,26 @@ struct Class
 
     ~Class()
     {
-        if (stage >= 10) distortions_free(&sd);
-        if (stage >= 9) lensing_free(&le);
-        if (stage >= 8) harmonic_free(&hr);
-        if (stage >= 7) transfer_free(&tr);
-        if (stage >= 6) fourier_free(&fo);
-        if (stage >= 5) primordial_free(&pm);
-        if (stage >= 4) perturbations_free(&pt);
-        if (stage >= 3) thermodynamics_free(&th);
-        if (stage >= 2) background_free(&ba);
-        if (hasFc) parser_free(&fc);
+        if (stage >= 10)
+            distortions_free(&sd);
+        if (stage >= 9)
+            lensing_free(&le);
+        if (stage >= 8)
+            harmonic_free(&hr);
+        if (stage >= 7)
+            transfer_free(&tr);
+        if (stage >= 6)
+            fourier_free(&fo);
+        if (stage >= 5)
+            primordial_free(&pm);
+        if (stage >= 4)
+            perturbations_free(&pt);
+        if (stage >= 3)
+            thermodynamics_free(&th);
+        if (stage >= 2)
+            background_free(&ba);
+        if (hasFc)
+            parser_free(&fc);
     }
 };
 
@@ -60,7 +70,10 @@ computeClassSpectra(const CosmoParams &p, int lmax)
     ErrorMsg err;
 
     // The input as CLASS reads it from a parameter file
-    struct Entry { std::string name, value; };
+    struct Entry
+    {
+        std::string name, value;
+    };
     std::vector<Entry> entries;
     char buf[64];
     auto num = [&](double v)
@@ -123,7 +136,8 @@ computeClassSpectra(const CosmoParams &p, int lmax)
     c.hasFc = true;
     for (int i = 0; i < n; ++i)
     {
-        std::strncpy(c.fc.name[i], entries[i].name.c_str(), sizeof(FileArg) - 1);
+        std::strncpy(c.fc.name[i], entries[i].name.c_str(),
+                     sizeof(FileArg) - 1);
         std::strncpy(c.fc.value[i], entries[i].value.c_str(),
                      sizeof(FileArg) - 1);
         c.fc.read[i] = _FALSE_;
@@ -162,7 +176,7 @@ computeClassSpectra(const CosmoParams &p, int lmax)
     if (!c.le.has_tt || !c.le.has_ee || !c.le.has_te || !c.le.has_bb)
         fail("lensing", "the lensed spectra are missing");
 
-    const int top = std::min(lmax, int(c.le.l_lensed_max));
+    const int top     = std::min(lmax, int(c.le.l_lensed_max));
     // C_l is dimensionless (in units of T_cmb^2): to uK^2 and to D_l
     const double tcmb = c.ba.T_cmb * 1e6;
     ClassSpectra s;
@@ -174,8 +188,8 @@ computeClassSpectra(const CosmoParams &p, int lmax)
     {
         if (lensing_cl_at_l(&c.le, l, cl.data()) == _FAILURE_)
             fail("lensing", c.le.error_message);
-        const double f = double(l) * (l + 1) / (2.0 * std::numbers::pi)
-                         * tcmb * tcmb;
+        const double f
+            = double(l) * (l + 1) / (2.0 * std::numbers::pi) * tcmb * tcmb;
         s.TT[l] = cl[c.le.index_lt_tt] * f;
         s.TE[l] = cl[c.le.index_lt_te] * f;
         s.EE[l] = cl[c.le.index_lt_ee] * f;

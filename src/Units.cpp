@@ -7,12 +7,12 @@ namespace units
 {
 namespace
 {
-constexpr double kPlanck = 6.62607015e-34;  // J s
-constexpr double kBoltzmann = 1.380649e-23; // J / K
-constexpr double kLight = 299792458.0;      // m / s
+constexpr double kPlanck    = 6.62607015e-34; // J s
+constexpr double kBoltzmann = 1.380649e-23;   // J / K
+constexpr double kLight     = 299792458.0;    // m / s
 
-// Rayleigh-Jeans temperature of a thermodynamic (CMB) one: x^2 e^x / (e^x - 1)^2
-// with x = h nu / (k T_CMB)
+// Rayleigh-Jeans temperature of a thermodynamic (CMB) one: x^2 e^x / (e^x -
+// 1)^2 with x = h nu / (k T_CMB)
 double
 cmbToRj(double freqHz)
 {
@@ -34,16 +34,24 @@ inKcmb(Unit u, double freqHz)
 {
     switch (u)
     {
-        case Unit::K_CMB: return 1.0;
-        case Unit::mK_CMB: return 1e-3;
-        case Unit::uK_CMB: return 1e-6;
-        case Unit::K_RJ: return 1.0 / cmbToRj(freqHz);
-        case Unit::mK_RJ: return 1e-3 / cmbToRj(freqHz);
-        case Unit::uK_RJ: return 1e-6 / cmbToRj(freqHz);
-        case Unit::Jy_sr: return 1.0 / (cmbToRj(freqHz) * rjToJySr(freqHz));
+        case Unit::K_CMB:
+            return 1.0;
+        case Unit::mK_CMB:
+            return 1e-3;
+        case Unit::uK_CMB:
+            return 1e-6;
+        case Unit::K_RJ:
+            return 1.0 / cmbToRj(freqHz);
+        case Unit::mK_RJ:
+            return 1e-3 / cmbToRj(freqHz);
+        case Unit::uK_RJ:
+            return 1e-6 / cmbToRj(freqHz);
+        case Unit::Jy_sr:
+            return 1.0 / (cmbToRj(freqHz) * rjToJySr(freqHz));
         case Unit::MJy_sr:
             return 1e6 / (cmbToRj(freqHz) * rjToJySr(freqHz));
-        case Unit::Count_: break;
+        case Unit::Count_:
+            break;
     }
     return 1.0;
 }
@@ -54,15 +62,24 @@ label(Unit unit)
 {
     switch (unit)
     {
-        case Unit::K_CMB: return "K_CMB";
-        case Unit::mK_CMB: return "mK_CMB";
-        case Unit::uK_CMB: return "uK_CMB";
-        case Unit::K_RJ: return "K_RJ";
-        case Unit::mK_RJ: return "mK_RJ";
-        case Unit::uK_RJ: return "uK_RJ";
-        case Unit::Jy_sr: return "Jy/sr";
-        case Unit::MJy_sr: return "MJy/sr";
-        case Unit::Count_: break;
+        case Unit::K_CMB:
+            return "K_CMB";
+        case Unit::mK_CMB:
+            return "mK_CMB";
+        case Unit::uK_CMB:
+            return "uK_CMB";
+        case Unit::K_RJ:
+            return "K_RJ";
+        case Unit::mK_RJ:
+            return "mK_RJ";
+        case Unit::uK_RJ:
+            return "uK_RJ";
+        case Unit::Jy_sr:
+            return "Jy/sr";
+        case Unit::MJy_sr:
+            return "MJy/sr";
+        case Unit::Count_:
+            break;
     }
     return {};
 }
@@ -91,16 +108,16 @@ fromFits(const QString &tunit)
         Unit unit;
     };
     static const Entry table[] = {
-        {"k", Unit::K_CMB},        {"k_cmb", Unit::K_CMB},
-        {"kcmb", Unit::K_CMB},     {"k(cmb)", Unit::K_CMB},
-        {"mk", Unit::mK_CMB},      {"mk_cmb", Unit::mK_CMB},
-        {"mkcmb", Unit::mK_CMB},   {"mk(cmb)", Unit::mK_CMB},
-        {"uk", Unit::uK_CMB},      {"uk_cmb", Unit::uK_CMB},
-        {"ukcmb", Unit::uK_CMB},   {"uk(cmb)", Unit::uK_CMB},
-        {"k_rj", Unit::K_RJ},      {"krj", Unit::K_RJ},
-        {"k(rj)", Unit::K_RJ},     {"mk_rj", Unit::mK_RJ},
-        {"mkrj", Unit::mK_RJ},     {"mk(rj)", Unit::mK_RJ},
-        {"uk_rj", Unit::uK_RJ},    {"ukrj", Unit::uK_RJ},
+        {"k", Unit::K_CMB},      {"k_cmb", Unit::K_CMB},
+        {"kcmb", Unit::K_CMB},   {"k(cmb)", Unit::K_CMB},
+        {"mk", Unit::mK_CMB},    {"mk_cmb", Unit::mK_CMB},
+        {"mkcmb", Unit::mK_CMB}, {"mk(cmb)", Unit::mK_CMB},
+        {"uk", Unit::uK_CMB},    {"uk_cmb", Unit::uK_CMB},
+        {"ukcmb", Unit::uK_CMB}, {"uk(cmb)", Unit::uK_CMB},
+        {"k_rj", Unit::K_RJ},    {"krj", Unit::K_RJ},
+        {"k(rj)", Unit::K_RJ},   {"mk_rj", Unit::mK_RJ},
+        {"mkrj", Unit::mK_RJ},   {"mk(rj)", Unit::mK_RJ},
+        {"uk_rj", Unit::uK_RJ},  {"ukrj", Unit::uK_RJ},
         {"uk(rj)", Unit::uK_RJ},
     };
     for (const Entry &e : table)
@@ -112,8 +129,7 @@ fromFits(const QString &tunit)
 bool
 isCmbTemperature(Unit unit)
 {
-    return unit == Unit::K_CMB || unit == Unit::mK_CMB
-           || unit == Unit::uK_CMB;
+    return unit == Unit::K_CMB || unit == Unit::mK_CMB || unit == Unit::uK_CMB;
 }
 
 bool

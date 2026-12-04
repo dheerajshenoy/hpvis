@@ -140,8 +140,7 @@ FileExplorerDock::applyFilter()
     if (m_showAll->isChecked())
         m_model->setNameFilters({});
     else
-        m_model->setNameFilters(
-            {"*.fits", "*.fit", "*.fts", "*.npy", "*.npz"});
+        m_model->setNameFilters({"*.fits", "*.fit", "*.fts", "*.npy", "*.npz"});
 }
 
 void
@@ -157,8 +156,8 @@ FileExplorerDock::revealFile(const QString &path)
     const QModelIndex index = m_model->index(abs);
     if (!index.isValid())
         return;
-    for (QModelIndex p = index.parent(); p.isValid() && p != m_tree->rootIndex();
-         p = p.parent())
+    for (QModelIndex p                              = index.parent();
+         p.isValid() && p != m_tree->rootIndex(); p = p.parent())
         m_tree->expand(p);
     m_tree->setCurrentIndex(index);
     m_tree->scrollTo(index);
@@ -181,13 +180,15 @@ FileExplorerDock::showContextMenu(const QPoint &pos)
 
     QMenu menu(this);
     if (isDir)
-        menu.addAction("Set As Root", this, [this, path]() { setRootPath(path); });
+        menu.addAction("Set As Root", this,
+                       [this, path]() { setRootPath(path); });
     else
-        menu.addAction("Open", this, [this, path]() { emit openRequested(path); });
+        menu.addAction("Open", this,
+                       [this, path]() { emit openRequested(path); });
     menu.addAction("Open Containing Folder", this, [path, isDir]()
     {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(
-            isDir ? path : QFileInfo(path).absolutePath()));
+        QDesktopServices::openUrl(
+            QUrl::fromLocalFile(isDir ? path : QFileInfo(path).absolutePath()));
     });
     menu.addAction("Copy Path", this,
                    [path]() { QApplication::clipboard()->setText(path); });

@@ -130,9 +130,9 @@ RandomMapDialog::RandomMapDialog(QWidget *parent) : QDialog(parent)
 void
 RandomMapDialog::updateOptions()
 {
-    const auto kind = RandomKind(m_kind->currentData().toInt());
-    const bool cmb  = kind == RandomKind::CmbTemperature
-                     || kind == RandomKind::CmbPolarization;
+    const auto kind  = RandomKind(m_kind->currentData().toInt());
+    const bool cmb   = kind == RandomKind::CmbTemperature
+                       || kind == RandomKind::CmbPolarization;
     const bool noise = !cmb;
 
     m_a->setVisible(noise);
@@ -187,14 +187,14 @@ RandomMapDialog::compute()
         return;
 
     RandomOptions o;
-    o.kind  = RandomKind(m_kind->currentData().toInt());
-    o.nside = m_nside->currentData().toInt();
-    o.a     = m_a->value();
-    o.b     = m_b->value();
-    o.seed  = m_randomSeed->isChecked()
-                  ? unsigned(std::random_device{}() & 0x7fffffff)
-                  : unsigned(m_seed->value());
-    o.fwhmArcmin = m_fwhm->value();
+    o.kind        = RandomKind(m_kind->currentData().toInt());
+    o.nside       = m_nside->currentData().toInt();
+    o.a           = m_a->value();
+    o.b           = m_b->value();
+    o.seed        = m_randomSeed->isChecked()
+                        ? unsigned(std::random_device{}() & 0x7fffffff)
+                        : unsigned(m_seed->value());
+    o.fwhmArcmin  = m_fwhm->value();
     o.pixelWindow = m_pixwin->isChecked();
 
     const AppSettings settings = AppSettings::load();
@@ -217,8 +217,8 @@ RandomMapDialog::compute()
                               .arg(o.seed);
     static const units::Unit unitOf[]
         = {units::Unit::uK_CMB, units::Unit::mK_CMB, units::Unit::K_CMB};
-    const QString unit = cmb ? units::label(unitOf[m_unit->currentIndex()])
-                             : QString();
+    const QString unit
+        = cmb ? units::label(unitOf[m_unit->currentIndex()]) : QString();
 
     m_busy = true;
     m_progress->show();
@@ -252,5 +252,6 @@ RandomMapDialog::compute()
         if (r.lmax > 0)
             showMessage(QString("Drawn up to l = %1.").arg(r.lmax), false);
     });
-    watcher->setFuture(QtConcurrent::run([o]() { return generateRandomMap(o); }));
+    watcher->setFuture(
+        QtConcurrent::run([o]() { return generateRandomMap(o); }));
 }

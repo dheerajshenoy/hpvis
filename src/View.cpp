@@ -1,12 +1,12 @@
 #include "View.hpp"
-#include "Unseen.hpp"
 
+#include "NpyReader.hpp"
+#include "OpenGLWidget.hpp"
+#include "Unseen.hpp"
 #include "healpix_cxx/error_handling.h"
 #include "healpix_cxx/fitshandle.h"
 #include "healpix_cxx/healpix_map.h"
 #include "healpix_cxx/healpix_map_fitsio.h"
-#include "NpyReader.hpp"
-#include "OpenGLWidget.hpp"
 
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -74,8 +74,7 @@ markBinaryMaskUnseen(Healpix_Map<float> &map)
 // widget on the GUI thread once it is done. hdu <= 0 means "scan the file and
 // use the first table with a numeric column".
 void
-View::startLoad(int hdu, int column, const QString &columnName,
-                bool initial)
+View::startLoad(int hdu, int column, const QString &columnName, bool initial)
 {
     m_loading              = true;
     const QString filename = m_filePath;
@@ -91,7 +90,7 @@ View::startLoad(int hdu, int column, const QString &columnName,
         if (!result.map && result.tooLargeBytes)
         {
             // A big .npz array: load it only if the user agrees
-            const double gib = double(result.tooLargeBytes) / (1ull << 30);
+            const double gib  = double(result.tooLargeBytes) / (1ull << 30);
             const auto answer = QMessageBox::question(
                 this, "Large array",
                 QString("Loading this array needs about %1 GiB of memory "
@@ -145,11 +144,11 @@ View::startLoad(int hdu, int column, const QString &columnName,
                 result.info            = scanNumpy(path);
                 // Without a choice: the first array that holds a map (or let
                 // readNpyMap say why there is none)
-                int useHdu = hdu;
+                int useHdu             = hdu;
                 if (useHdu <= 0 && !result.info.hdus.isEmpty())
                     useHdu = result.info.hdus.first().index;
-                auto map = readNpyMap(path, column, kMaxSupportedNside,
-                                      nullptr, useHdu);
+                auto map = readNpyMap(path, column, kMaxSupportedNside, nullptr,
+                                      useHdu);
                 markBinaryMaskUnseen(*map);
                 result.map    = std::move(map);
                 result.hdu    = useHdu > 0 ? useHdu : 1;
@@ -252,8 +251,8 @@ View::loadHdu(int hdu, int column)
             return;
         }
         const ComputedColumn &c = m_columns[size_t(column) - 1];
-        m_column           = column;
-        m_unit             = c.unit;
+        m_column                = column;
+        m_unit                  = c.unit;
         m_glWidget->setMap(Healpix_Map<float>(*c.map));
         emit hduLoaded(true, QString());
         return;
@@ -286,7 +285,7 @@ View::setComputedMap(Healpix_Map<float> &&map, const QString &title,
 {
     m_computed = true;
     m_columns.clear();
-    m_title    = title;
+    m_title = title;
     m_unit.clear();
     m_filePath.clear();
     m_hdu      = 0;
@@ -297,12 +296,12 @@ View::setComputedMap(Healpix_Map<float> &&map, const QString &title,
 }
 
 void
-View::setComputedColumns(std::vector<ComputedColumn> columns, const QString &title,
-                         SkyFrame frame, int current)
+View::setComputedColumns(std::vector<ComputedColumn> columns,
+                         const QString &title, SkyFrame frame, int current)
 {
     if (columns.empty())
         return;
-    current = std::clamp(current, 0, int(columns.size()) - 1);
+    current   = std::clamp(current, 0, int(columns.size()) - 1);
     m_columns = std::move(columns);
 
     // Describe the columns like an HDU of a file, so that the toolbar lists
@@ -321,9 +320,9 @@ View::setComputedColumns(std::vector<ComputedColumn> columns, const QString &tit
     m_title    = title;
     m_unit     = m_columns[size_t(current)].unit;
     m_filePath.clear();
-    m_hdu    = 1;
-    m_column = current + 1;
-    m_fitsInfo = FitsInfo();
+    m_hdu               = 1;
+    m_column            = current + 1;
+    m_fitsInfo          = FitsInfo();
     m_fitsInfo.hduCount = 2;
     m_fitsInfo.hdus.append(hdu);
     m_glWidget->setMapFrame(frame);
@@ -431,8 +430,8 @@ View::saveMapWithMask(const QString &path, QString *error) const
         if (m_computed && m_columns.size() > 1)
         {
             for (const ComputedColumn &c : m_columns)
-                cols.push_back({c.name.toStdString(), c.unit.toStdString(),
-                                c.map.get()});
+                cols.push_back(
+                    {c.name.toStdString(), c.unit.toStdString(), c.map.get()});
         }
         else if (!m_computed && m_fitsInfo.kind == MapFileKind::Fits
                  && m_fitsInfo.find(m_hdu))
@@ -473,9 +472,10 @@ View::saveMapWithMask(const QString &path, QString *error) const
         {
             bool taken = false;
             for (const Col &c : cols)
-                taken |= QString::fromStdString(c.name)
-                             .compare(QString::fromStdString(maskName),
-                                      Qt::CaseInsensitive) == 0;
+                taken |= QString::fromStdString(c.name).compare(
+                             QString::fromStdString(maskName),
+                             Qt::CaseInsensitive)
+                         == 0;
             if (!taken)
                 break;
             maskName = "MASK" + std::to_string(n);

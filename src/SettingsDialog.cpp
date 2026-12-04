@@ -1,34 +1,34 @@
 #include "SettingsDialog.hpp"
-#include "AboutContent.hpp"
 
+#include "AboutContent.hpp"
 #include "ColorMapRegistry.hpp"
 #include "TheorySpectrum.hpp"
 
 #include <QAbstractItemView>
 #include <QCheckBox>
 #include <QColorDialog>
-#include <QFileDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
-#include <QFutureWatcher>
-#include <QtConcurrent>
+#include <QFileDialog>
 #include <QFormLayout>
+#include <QFutureWatcher>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeySequenceEdit>
-#include <QScrollArea>
-#include <QTableWidget>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStringListModel>
+#include <QTableWidget>
 #include <QVBoxLayout>
+#include <QtConcurrent>
 
 SettingsDialog::SettingsDialog(const QList<ShortcutCommand> &commands,
                                QWidget *parent)
@@ -60,7 +60,8 @@ SettingsDialog::initUI()
         "general files recent history list folder directory remember last "
         "interface toolbar status bar show hide hdr rendering float "
         "framebuffer banding",
-        "appearance power spectrum plot background foreground line colors export svg pdf new "
+        "appearance power spectrum plot background foreground line colors "
+        "export svg pdf new "
         "maps defaults projection perspective inside outside sky globe mirror "
         "orientation free galactic ecliptic equatorial frame coordinates "
         "mollweide orthographic "
@@ -184,10 +185,11 @@ SettingsDialog::initConnections()
     connect(m_graticuleStepCombo, &QComboBox::currentIndexChanged, this,
             changed);
     for (QCheckBox *box :
-         {m_rememberDirCheck, m_restoreSessionCheck, m_showToolbarCheck, m_showStatusBarCheck,
-          m_reverseCheck, m_colorBarCheck, m_minimapCheck, m_graticuleCheck,
-          m_globeShadowCheck, m_limbDarkeningCheck, m_animateCheck,
-          m_animateProjectionCheck, m_hdrCheck, m_exportColorsCheck})
+         {m_rememberDirCheck, m_restoreSessionCheck, m_showToolbarCheck,
+          m_showStatusBarCheck, m_reverseCheck, m_colorBarCheck, m_minimapCheck,
+          m_graticuleCheck, m_globeShadowCheck, m_limbDarkeningCheck,
+          m_animateCheck, m_animateProjectionCheck, m_hdrCheck,
+          m_exportColorsCheck})
         connect(box, &QCheckBox::toggled, this, changed);
 }
 
@@ -317,8 +319,7 @@ SettingsDialog::computeTheoryInBackground()
     m_cosmoStatus->setText("Computing the spectrum with CLASS...");
     const CosmoParams params = a.theoryCosmo;
     auto *watcher            = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcher<QString>::finished, this,
-            [this, watcher]()
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher]()
     {
         const QString error = watcher->result();
         watcher->deleteLater();
@@ -350,18 +351,18 @@ AppSettings
 SettingsDialog::currentSettings() const
 {
     AppSettings a;
-    a.recentFilesMax     = m_recentMaxSpin->value();
-    a.rememberLastDir    = m_rememberDirCheck->isChecked();
-    a.restoreSession     = m_restoreSessionCheck->isChecked();
-    a.showToolbar        = m_showToolbarCheck->isChecked();
-    a.showStatusBar      = m_showStatusBarCheck->isChecked();
-    a.streamingNside     = m_streamCombo->currentData().toInt();
-    a.mapTexFormat = MapTexFormat(m_texFormatCombo->currentData().toInt());
-    a.projection         = Projection(m_projectionCombo->currentIndex());
-    a.viewFromOutside    = m_perspectiveCombo->currentIndex() == 1;
-    a.orientation        = Orientation(m_orientationCombo->currentIndex());
-    a.graticuleColor     = m_graticuleColor;
-    a.maskMode           = m_maskModeCombo->currentIndex();
+    a.recentFilesMax  = m_recentMaxSpin->value();
+    a.rememberLastDir = m_rememberDirCheck->isChecked();
+    a.restoreSession  = m_restoreSessionCheck->isChecked();
+    a.showToolbar     = m_showToolbarCheck->isChecked();
+    a.showStatusBar   = m_showStatusBarCheck->isChecked();
+    a.streamingNside  = m_streamCombo->currentData().toInt();
+    a.mapTexFormat    = MapTexFormat(m_texFormatCombo->currentData().toInt());
+    a.projection      = Projection(m_projectionCombo->currentIndex());
+    a.viewFromOutside = m_perspectiveCombo->currentIndex() == 1;
+    a.orientation     = Orientation(m_orientationCombo->currentIndex());
+    a.graticuleColor  = m_graticuleColor;
+    a.maskMode        = m_maskModeCombo->currentIndex();
     a.maskOpacityPercent = m_maskOpacitySlider->value();
     a.colormap           = Colormap(m_colormapCombo->currentIndex());
     a.reverseColormap    = m_reverseCheck->isChecked();
@@ -539,9 +540,8 @@ SettingsDialog::createGeneralSettingsPage()
 
     m_streamCombo = new QComboBox();
     for (int n : {512, 1024, 2048, 4096, 8192})
-        m_streamCombo->addItem(n == 8192 ? "8192 (never stream)"
-                                         : QString::number(n),
-                               n);
+        m_streamCombo->addItem(
+            n == 8192 ? "8192 (never stream)" : QString::number(n), n);
     m_streamCombo->setToolTip(
         "Maps with a larger nside are not kept on the GPU in full: a coarse "
         "copy (at most nside 2048) stays resident and only the full-resolution "
@@ -609,12 +609,11 @@ SettingsDialog::createAppearanceSettingsPage()
     auto *projBox     = new QGroupBox("Projection");
     auto *projForm    = new QFormLayout(projBox);
     m_projectionCombo = new QComboBox();
-    m_projectionCombo->addItems({"Mollweide", "Equirectangular",
-                                 "Orthographic", "Azimuthal Equidistant",
-                                 "Gnomonic", "Mercator", "Sinusoidal",
-                                 "Lambert Cylindrical", "Gall-Peters",
-                                 "Stereographic", "Hammer", "Aitoff", "Werner",
-                                 "Lambert Azimuthal"});
+    m_projectionCombo->addItems(
+        {"Mollweide", "Equirectangular", "Orthographic",
+         "Azimuthal Equidistant", "Gnomonic", "Mercator", "Sinusoidal",
+         "Lambert Cylindrical", "Gall-Peters", "Stereographic", "Hammer",
+         "Aitoff", "Werner", "Lambert Azimuthal"});
     projForm->addRow("Default projection:", m_projectionCombo);
 
     m_perspectiveCombo = new QComboBox();
@@ -701,7 +700,8 @@ SettingsDialog::createAppearanceSettingsPage()
     addPlotColor(m_plotFgButton, m_plotForeground,
                  "Foreground:", "Plot Foreground (text and axes)");
     addPlotColor(m_plotLineButton, m_plotLine, "Line:", "Plot Line");
-    m_exportColorsCheck = new QCheckBox("Keep the plot colors in SVG / PDF export");
+    m_exportColorsCheck
+        = new QCheckBox("Keep the plot colors in SVG / PDF export");
     m_exportColorsCheck->setToolTip(
         "On: exported plots use the colors shown on screen.\n"
         "Off: black on white, with the curve colors darkened for paper.");
@@ -777,15 +777,15 @@ SettingsDialog::createTheorySettingsPage()
         {"Base LCDM", "H0 [km/s/Mpc]:", "Hubble constant", 20.0, 100.0, 0.1, 3},
         {nullptr, "\u03a9b h\u00b2:", "Physical baryon density", 0.005, 0.1,
          0.0001, 5},
-        {nullptr, "\u03a9c h\u00b2:", "Physical cold dark matter density",
-         0.01, 0.5, 0.001, 5},
+        {nullptr, "\u03a9c h\u00b2:", "Physical cold dark matter density", 0.01,
+         0.5, 0.001, 5},
         {nullptr, "\u03c4:", "Optical depth to reionization", 0.01, 0.3, 0.001,
          4},
-        {nullptr, "ln(10\u00b9\u2070 A\u209b):",
-         "Log of the scalar amplitude", 2.0, 4.0, 0.001, 4},
+        {nullptr, "ln(10\u00b9\u2070 A\u209b):", "Log of the scalar amplitude",
+         2.0, 4.0, 0.001, 4},
         {nullptr, "n\u209b:", "Scalar spectral index", 0.8, 1.2, 0.001, 4},
-        {"Primordial", "dn\u209b/dln k:", "Running of the spectral index",
-         -0.1, 0.1, 0.001, 4},
+        {"Primordial", "dn\u209b/dln k:", "Running of the spectral index", -0.1,
+         0.1, 0.001, 4},
         {nullptr, "r:",
          "Tensor-to-scalar ratio. Above 0 adds primordial gravitational waves "
          "(B modes at low l); the computation takes longer.",
@@ -797,8 +797,8 @@ SettingsDialog::createTheorySettingsPage()
          "Sum of the neutrino masses, in one massive species. 0 makes them "
          "all massless.",
          0.0, 5.0, 0.01, 3},
-        {"Geometry and dark energy", "\u03a9k:", "Curvature density", -0.3,
-         0.3, 0.001, 4},
+        {"Geometry and dark energy", "\u03a9k:", "Curvature density", -0.3, 0.3,
+         0.001, 4},
         {nullptr, "w0:",
          "Dark energy equation of state, w = w0 + wa (1 - a). Away from -1 "
          "the cosmological constant is replaced by a dark energy fluid.",
@@ -813,7 +813,8 @@ SettingsDialog::createTheorySettingsPage()
     {
         if (rows[i].section)
         {
-            auto *heading = new QLabel(QString("<b>%1</b>").arg(rows[i].section));
+            auto *heading
+                = new QLabel(QString("<b>%1</b>").arg(rows[i].section));
             cosmoForm->addRow(heading);
         }
         auto *spin = new QDoubleSpinBox();
@@ -965,8 +966,7 @@ SettingsDialog::createShortcutsPage()
         edit->setMinimumWidth(150);
         m_keyEdits.append(edit);
         m_shortcutTable->setCellWidget(row, 1, edit);
-        connect(edit, &QKeySequenceEdit::keySequenceChanged, this,
-                [this, row]()
+        connect(edit, &QKeySequenceEdit::keySequenceChanged, this, [this, row]()
         {
             m_lastEditedShortcut = row;
             updateSaveEnabled();
@@ -975,9 +975,9 @@ SettingsDialog::createShortcutsPage()
                 [this, row]() { commitShortcut(row); });
 
         auto *def = new QTableWidgetItem(
-            c.defaultKey.isEmpty() ? QString("-")
-                                   : c.defaultKey.toString(
-                                       QKeySequence::NativeText));
+            c.defaultKey.isEmpty()
+                ? QString("-")
+                : c.defaultKey.toString(QKeySequence::NativeText));
         m_shortcutTable->setItem(row, 2, def);
     }
 
@@ -1004,7 +1004,7 @@ SettingsDialog::createShortcutsPage()
 void
 SettingsDialog::commitShortcut(int row)
 {
-    m_lastEditedShortcut = -1;
+    m_lastEditedShortcut   = -1;
     const QKeySequence key = m_keyEdits[row]->keySequence();
     if (key.isEmpty())
     {

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "healpix_map.h"
 #include "MaskBuilder.hpp"
 #include "SkyFrame.hpp"
+#include "healpix_map.h"
 
 #include <QDockWidget>
 #include <QHash>
@@ -95,17 +95,17 @@ private:
     QTimer *m_timer            = nullptr;
 
     // Painting
-    QCheckBox *m_paintMode     = nullptr;
-    QComboBox *m_paintTool     = nullptr;
-    QDoubleSpinBox *m_brush    = nullptr;
-    QSlider *m_hardness        = nullptr;
-    QPushButton *m_maskAll     = nullptr;
-    QPushButton *m_keepAll     = nullptr;
-    QPushButton *m_invert      = nullptr;
-    QPushButton *m_undo        = nullptr;
-    QPushButton *m_redo        = nullptr;
-    QPushButton *m_paintOpen   = nullptr;
-    QLabel *m_paintFsky        = nullptr;
+    QCheckBox *m_paintMode   = nullptr;
+    QComboBox *m_paintTool   = nullptr;
+    QDoubleSpinBox *m_brush  = nullptr;
+    QSlider *m_hardness      = nullptr;
+    QPushButton *m_maskAll   = nullptr;
+    QPushButton *m_keepAll   = nullptr;
+    QPushButton *m_invert    = nullptr;
+    QPushButton *m_undo      = nullptr;
+    QPushButton *m_redo      = nullptr;
+    QPushButton *m_paintOpen = nullptr;
+    QLabel *m_paintFsky      = nullptr;
     QMetaObject::Connection m_paintConn;
     QPointer<View> m_paintView; // the view whose paint mode this dock set
 };

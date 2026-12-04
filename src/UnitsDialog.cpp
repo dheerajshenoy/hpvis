@@ -94,7 +94,8 @@ UnitsDialog::UnitsDialog(std::function<View *()> currentView, QWidget *parent)
     m_frequencyUnit->setCurrentIndex(
         std::clamp(settings.value("units/frequencyUnit", 1).toInt(), 0, 2));
 
-    connect(m_computeButton, &QPushButton::clicked, this, &UnitsDialog::compute);
+    connect(m_computeButton, &QPushButton::clicked, this,
+            &UnitsDialog::compute);
     connect(close, &QPushButton::clicked, this, &QDialog::close);
     connect(m_title, &QLineEdit::textEdited, this,
             [this](const QString &) { m_title->setProperty("auto", false); });
@@ -134,10 +135,10 @@ UnitsDialog::refresh()
     m_source->setText(
         QString("Map: %1. Unit in the file: %2")
             .arg(m_view->displayName(),
-                 tunit.isEmpty() ? QString("not given")
-                                 : QString("%1%2").arg(
-                                       tunit, known ? QString()
-                                                    : " (not recognized)")));
+                 tunit.isEmpty()
+                     ? QString("not given")
+                     : QString("%1%2").arg(
+                           tunit, known ? QString() : " (not recognized)")));
     {
         const QSignalBlocker b1(m_from), b2(m_to);
         const Unit from = known.value_or(Unit::K_CMB);

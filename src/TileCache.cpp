@@ -57,8 +57,8 @@ TileCache::create(long nside, int capacity, MapTexFormat format, float lo,
     std::vector<float> none(size_t(t) * t * 12, -1.0f);
     glGenTextures(1, &m_pages);
     glBindTexture(GL_TEXTURE_2D_ARRAY, m_pages);
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, t, t, 12, 0, GL_RED,
-                 GL_FLOAT, none.data());
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, t, t, 12, 0, GL_RED, GL_FLOAT,
+                 none.data());
     for (GLenum pname : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER})
         glTexParameteri(GL_TEXTURE_2D_ARRAY, pname, GL_NEAREST);
     for (GLenum pname : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T})
@@ -98,7 +98,8 @@ TileCache::upload(const Healpix_Map<float> &map, int key, int slot)
 
     const Healpix_Base base(int(m_nside), map.Scheme(), SET_NSIDE);
     const float *data = map.Map().begin();
-    parallel::forRange(kTileSize, [&](long y0, long y1) {
+    parallel::forRange(kTileSize, [&](long y0, long y1)
+    {
         for (long y = y0; y < y1; ++y)
             for (int x = 0; x < kTileSize; ++x)
                 m_tile[size_t(y) * kTileSize + x] = data[base.xyf2pix(
@@ -111,13 +112,14 @@ TileCache::upload(const Healpix_Map<float> &map, int key, int slot)
                     m_encoded);
     // Rows of 1- and 2-byte texels are not 4-byte aligned
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, slot, kTileSize, kTileSize,
-                    1, info.format, info.type, m_encoded.data());
+    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, slot, kTileSize, kTileSize, 1,
+                    info.format, info.type, m_encoded.data());
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
     // Point the page table at the new tile (and away from the evicted one)
     glBindTexture(GL_TEXTURE_2D_ARRAY, m_pages);
-    auto setPage = [&](int k, float layer) {
+    auto setPage = [&](int k, float layer)
+    {
         const int px = k % t, py = (k / t) % t, pf = k / (t * t);
         glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, px, py, pf, 1, 1, 1, GL_RED,
                         GL_FLOAT, &layer);

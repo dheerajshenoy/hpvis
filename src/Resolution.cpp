@@ -1,12 +1,12 @@
 #include "Resolution.hpp"
-#include "Unseen.hpp"
-#include "Parallel.hpp"
 
-#include "alm.h"
-#include "healpix_cxx/fitshandle.h"
 #include "NpyReader.hpp"
+#include "Parallel.hpp"
+#include "Unseen.hpp"
+#include "alm.h"
 #include "alm_healpix_tools.h"
 #include "healpix_cxx/error_handling.h"
+#include "healpix_cxx/fitshandle.h"
 
 #include <QFile>
 #include <QStringList>
@@ -32,9 +32,8 @@ pixelDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
     // Non-finite values count as UNSEEN
     const Healpix_Map<float> *src = &in;
     Healpix_Map<float> cleaned;
-    const bool bad = parallel::reduceRange<bool>(
-        in.Npix(),
-        [&](long begin, long end)
+    const bool bad
+        = parallel::reduceRange<bool>(in.Npix(), [&](long begin, long end)
     {
         for (long i = begin; i < end; ++i)
             if (!std::isfinite(in[i]))
@@ -73,9 +72,8 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
 
     // double precision RING copy; UNSEEN / NaN pixels become zero
     Healpix_Map<double> map(nsideIn, in.Scheme(), SET_NSIDE);
-    const long unseen = parallel::reduceRange<long>(
-        in.Npix(),
-        [&](long begin, long end)
+    const long unseen
+        = parallel::reduceRange<long>(in.Npix(), [&](long begin, long end)
     {
         long bad = 0;
         for (long i = begin; i < end; ++i)
@@ -136,8 +134,8 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
     Healpix_Map<double> down(o.nsideOut, RING, SET_NSIDE);
     alm2map(low, down);
 
-    auto out = std::make_shared<Healpix_Map<float>>(o.nsideOut, RING,
-                                                    SET_NSIDE);
+    auto out
+        = std::make_shared<Healpix_Map<float>>(o.nsideOut, RING, SET_NSIDE);
     parallel::forRange(out->Npix(), [&](long begin, long end)
     {
         for (long i = begin; i < end; ++i)
@@ -183,8 +181,7 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
         r.notes << "No pixel window function was applied.";
     else
         r.notes << QString("Pixel window: %1%2.")
-                       .arg(o.windowIn.empty() ? ""
-                                               : "input divided out")
+                       .arg(o.windowIn.empty() ? "" : "input divided out")
                        .arg(o.windowOut.empty()
                                 ? ""
                                 : (o.windowIn.empty() ? "output applied"
@@ -273,8 +270,8 @@ readPixelWindow(const QString &path)
         {
             if (rows.empty()) // a header line
                 continue;
-            throw std::runtime_error("line " + std::to_string(lineNo)
-                                     + " of " + file + " is not numeric");
+            throw std::runtime_error("line " + std::to_string(lineNo) + " of "
+                                     + file + " is not numeric");
         }
         if (parts.size() >= 2)
         {

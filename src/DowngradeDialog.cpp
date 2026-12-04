@@ -2,7 +2,6 @@
 
 #include "OpenGLWidget.hpp"
 #include "View.hpp"
-
 #include "healpix_cxx/fitshandle.h"
 #include "healpix_cxx/healpix_map_fitsio.h"
 
@@ -35,8 +34,8 @@ DowngradeDialog::DowngradeDialog(std::function<View *()> currentView,
     m_source = new QLabel();
     layout->addWidget(m_source);
 
-    auto *form    = new QFormLayout();
-    m_nsideCombo  = new QComboBox();
+    auto *form   = new QFormLayout();
+    m_nsideCombo = new QComboBox();
     form->addRow("New nside:", m_nsideCombo);
     m_columnsBox = new QWidget();
     {
@@ -50,7 +49,7 @@ DowngradeDialog::DowngradeDialog(std::function<View *()> currentView,
         cl->addWidget(m_columns);
     }
     form->addRow("Columns:", m_columnsBox);
-    m_form = form;
+    m_form  = form;
     m_title = new QLineEdit();
     form->addRow("Title:", m_title);
     layout->addLayout(form);
@@ -309,7 +308,7 @@ DowngradeDialog::compute()
     const bool all = m_columnsBox->isVisible();
     struct Ref
     {
-        int index = 1; // FITS column
+        int index       = 1; // FITS column
         size_t position = 0; // among the columns of the HDU
         QString name, unit;
     };
@@ -432,8 +431,7 @@ DowngradeDialog::compute()
                     false);
         emit columnsReady(std::move(r.columns), title, frame, current);
     });
-    watcher->setFuture(QtConcurrent::run(
-        [refs, inMemory, path, hdu, o]()
+    watcher->setFuture(QtConcurrent::run([refs, inMemory, path, hdu, o]()
     {
         Many r;
         try

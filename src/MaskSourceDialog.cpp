@@ -1,14 +1,13 @@
 #include "MaskSourceDialog.hpp"
 
 #include "FitsInfo.hpp"
-#include "healpix_cxx/error_handling.h"
-#include "healpix_cxx/fitshandle.h"
 #include "NpyReader.hpp"
 #include "OpenGLWidget.hpp"
 #include "View.hpp"
+#include "healpix_cxx/error_handling.h"
+#include "healpix_cxx/fitshandle.h"
 
 #include <QDialogButtonBox>
-#include <algorithm>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
@@ -16,6 +15,7 @@
 #include <QPushButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+#include <algorithm>
 
 namespace
 {
@@ -46,9 +46,9 @@ MaskSourceDialog::MaskSourceDialog(const QList<OpenMap> &openMaps,
     layout->addWidget(m_message);
 
     auto *buttons = new QDialogButtonBox();
-    auto *browse  = buttons->addButton("Add file...",
-                                       QDialogButtonBox::ActionRole);
-    m_okButton    = buttons->addButton("Add masks", QDialogButtonBox::AcceptRole);
+    auto *browse
+        = buttons->addButton("Add file...", QDialogButtonBox::ActionRole);
+    m_okButton = buttons->addButton("Add masks", QDialogButtonBox::AcceptRole);
     buttons->addButton(QDialogButtonBox::Cancel);
     layout->addWidget(buttons);
 
@@ -118,9 +118,9 @@ MaskSourceDialog::addFile(const QString &path, const QString &title)
                 for (const FitsColumn &c : h.columns)
                 {
                     MaskSource s;
-                    s.path   = path;
-                    s.hdu    = h.index;
-                    s.column = c.index;
+                    s.path     = path;
+                    s.hdu      = h.index;
+                    s.column   = c.index;
                     auto *item = new QTreeWidgetItem(parent);
                     item->setText(0, count > 1 ? QString("row %1").arg(c.index)
                                                : QString("the map"));
@@ -145,9 +145,9 @@ MaskSourceDialog::addFile(const QString &path, const QString &title)
                 for (const FitsColumn &c : h.columns)
                 {
                     MaskSource s;
-                    s.path   = path;
-                    s.hdu    = h.index;
-                    s.column = c.index;
+                    s.path     = path;
+                    s.hdu      = h.index;
+                    s.column   = c.index;
                     auto *item = new QTreeWidgetItem(hduItem);
                     item->setText(0, c.name.trimmed().isEmpty()
                                          ? QString("column %1").arg(c.index)
@@ -183,8 +183,8 @@ MaskSourceDialog::addMemoryMap(const OpenMap &map)
     top->setFlags(Qt::ItemIsEnabled);
 
     MaskSource s;
-    s.label = map.title;
-    s.map   = std::make_shared<const Healpix_Map<float>>(*gl->healpixMap());
+    s.label    = map.title;
+    s.map      = std::make_shared<const Healpix_Map<float>>(*gl->healpixMap());
     auto *item = new QTreeWidgetItem(top);
     item->setText(0, "the map");
     item->setText(1, QString("nside %1").arg(gl->healpixMap()->Nside()));

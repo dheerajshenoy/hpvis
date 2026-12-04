@@ -37,7 +37,7 @@ enum class MapFileKind
 struct FitsInfo
 {
     MapFileKind kind = MapFileKind::Fits;
-    int hduCount = 0; // all HDUs in the file, including the primary one
+    int hduCount     = 0; // all HDUs in the file, including the primary one
     QList<FitsHdu> hdus;
 
     const FitsHdu *find(int hduIndex) const;

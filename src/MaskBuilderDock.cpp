@@ -15,8 +15,8 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPushButton>
-#include <QSlider>
 #include <QSignalBlocker>
+#include <QSlider>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -82,8 +82,7 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     // Editor of the selected rule
     m_form    = new QFormLayout();
     m_combine = new QComboBox();
-    m_combine->addItem("AND (keep only what both keep)",
-                       int(Combine::And));
+    m_combine->addItem("AND (keep only what both keep)", int(Combine::And));
     m_combine->addItem("OR (keep what either keeps)", int(Combine::Or));
     m_combine->addItem("Subtract (drop what this rule keeps)",
                        int(Combine::Subtract));
@@ -95,9 +94,9 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     m_hi->setToolTip("Keep pixels with a value of at most this");
     m_latitude = spin(0.0, 90.0, 2, "°");
     m_latitude->setToolTip("Cut out the band |b| below this galactic latitude");
-    m_lon = spin(-360.0, 360.0, 3, "°");
-    m_lat = spin(-90.0, 90.0, 3, "°");
-    m_radius = spin(0.0, 180.0, 3, "°");
+    m_lon      = spin(-360.0, 360.0, 3, "°");
+    m_lat      = spin(-90.0, 90.0, 3, "°");
+    m_radius   = spin(0.0, 180.0, 3, "°");
     m_discMode = new QComboBox();
     m_discMode->addItems({"Cut out the disc", "Keep only the disc"});
     m_form->addRow("Join:", m_combine);
@@ -151,13 +150,13 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     // Painting by hand
     auto *paintBox = new QGroupBox("Paint");
     auto *pl       = new QVBoxLayout(paintBox);
-    m_paintMode = new QCheckBox("Paint on the map");
+    m_paintMode    = new QCheckBox("Paint on the map");
     m_paintMode->setToolTip("Left drag paints with the tool below, right drag "
                             "does the opposite. Esc leaves paint mode, Ctrl+Z "
                             "undoes a stroke. The strokes make a mask called "
                             "\"Painted mask\" in this tab's mask list.");
     pl->addWidget(m_paintMode);
-    auto *pf = new QFormLayout();
+    auto *pf    = new QFormLayout();
     m_paintTool = new QComboBox();
     m_paintTool->addItems({"Mask (hide pixels)", "Unmask (keep pixels)"});
     m_brush = spin(0.01, 90.0, 2, "°");
@@ -180,7 +179,7 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     pr1->addWidget(m_keepAll);
     pr1->addWidget(m_invert);
     pl->addLayout(pr1);
-    auto *pr2 = new QHBoxLayout();
+    auto *pr2   = new QHBoxLayout();
     m_undo      = new QPushButton("Undo");
     m_redo      = new QPushButton("Redo");
     m_paintOpen = new QPushButton("Open as map");
@@ -201,7 +200,8 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     m_timer->setInterval(300);
     connect(m_timer, &QTimer::timeout, this, &MaskBuilderDock::compute);
 
-    connect(m_remove, &QPushButton::clicked, this, &MaskBuilderDock::removeRule);
+    connect(m_remove, &QPushButton::clicked, this,
+            &MaskBuilderDock::removeRule);
     connect(m_up, &QPushButton::clicked, this, [this]() { moveRule(-1); });
     connect(m_down, &QPushButton::clicked, this, [this]() { moveRule(1); });
     connect(m_list, &QListWidget::currentRowChanged, this,
@@ -209,15 +209,14 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     connect(m_list, &QListWidget::itemChanged, this,
             [this](QListWidgetItem *item)
     {
-        State *s = state();
+        State *s      = state();
         const int row = m_list->row(item);
         if (m_filling || !s || row < 0 || row >= int(s->rules.size()))
             return;
         s->rules[size_t(row)].enabled = item->checkState() == Qt::Checked;
         scheduleCompute();
     });
-    for (QDoubleSpinBox *b :
-         {m_lo, m_hi, m_latitude, m_lon, m_lat, m_radius})
+    for (QDoubleSpinBox *b : {m_lo, m_hi, m_latitude, m_lon, m_lat, m_radius})
         connect(b, &QDoubleSpinBox::valueChanged, this,
                 [this](double) { editorChanged(); });
     for (QComboBox *b : {m_combine, m_discMode})
@@ -237,10 +236,9 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     connect(m_openMap, &QPushButton::clicked, this, [this]()
     {
         if (m_last && m_view)
-            emit mapReady(
-                std::make_shared<Healpix_Map<float>>(*m_last),
-                QString("%1 [mask]").arg(m_view->displayName()),
-                m_view->glWidget()->mapFrame());
+            emit mapReady(std::make_shared<Healpix_Map<float>>(*m_last),
+                          QString("%1 [mask]").arg(m_view->displayName()),
+                          m_view->glWidget()->mapFrame());
     });
     connect(m_paintMode, &QCheckBox::toggled, this, [this](bool on)
     {
@@ -279,8 +277,9 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
         if (!m_view)
             return;
         if (auto map = m_view->glWidget()->paintLayerMap())
-            emit mapReady(map, QString("%1 [painted mask]").arg(m_view->displayName()),
-                          m_view->glWidget()->mapFrame());
+            emit mapReady(
+                map, QString("%1 [painted mask]").arg(m_view->displayName()),
+                m_view->glWidget()->mapFrame());
     });
     setView(nullptr);
 }
@@ -433,19 +432,21 @@ MaskBuilderDock::fillEditor()
 void
 MaskBuilderDock::updateEditorVisibility()
 {
-    State *s      = state();
-    const int row = m_list->currentRow();
-    const bool ok = s && row >= 0 && row < int(s->rules.size());
+    State *s         = state();
+    const int row    = m_list->currentRow();
+    const bool ok    = s && row >= 0 && row < int(s->rules.size());
     const RuleType t = ok ? s->rules[size_t(row)].type : RuleType::Threshold;
-    auto show = [this](QWidget *w, bool on) { m_form->setRowVisible(w, on); };
+    auto show        = [this](QWidget *w, bool on)
+    {
+        m_form->setRowVisible(w, on);
+    };
     show(m_combine, ok && row > 0);
     show(m_lo, ok && t == RuleType::Threshold);
     show(m_hi, ok && t == RuleType::Threshold);
     show(m_latitude, ok && t == RuleType::GalacticCut);
-    for (QWidget *w : {static_cast<QWidget *>(m_lon),
-                       static_cast<QWidget *>(m_lat),
-                       static_cast<QWidget *>(m_radius),
-                       static_cast<QWidget *>(m_discMode)})
+    for (QWidget *w :
+         {static_cast<QWidget *>(m_lon), static_cast<QWidget *>(m_lat),
+          static_cast<QWidget *>(m_radius), static_cast<QWidget *>(m_discMode)})
         show(w, ok && t == RuleType::Disc);
 }
 

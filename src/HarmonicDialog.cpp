@@ -152,7 +152,7 @@ HarmonicDialog::compute()
     const SkyFrame frame = m_view->glWidget()->mapFrame();
 
     HarmonicOptions o;
-    o.op = static_cast<HarmonicOp>(m_operation->currentIndex());
+    o.op         = static_cast<HarmonicOp>(m_operation->currentIndex());
     o.iterations = m_iterations->value();
     o.lmax       = m_lmax->value();
     o.keepUnseen = m_keepUnseen->isChecked();
@@ -160,7 +160,7 @@ HarmonicDialog::compute()
     o.hdu        = m_view->hdu();
 
     static const char *const suffix[] = {"∇²", "|∇|", "E"};
-    const QString base = m_view->displayName();
+    const QString base                = m_view->displayName();
     const QString title
         = o.op == HarmonicOp::EB
               ? base
@@ -169,7 +169,7 @@ HarmonicDialog::compute()
     setBusy(true);
     showMessage("Transforming to a_lm and back...", false);
 
-    auto *watcher = new QFutureWatcher<HarmonicResult>(this);
+    auto *watcher       = new QFutureWatcher<HarmonicResult>(this);
     const HarmonicOp op = o.op;
     connect(watcher, &QFutureWatcher<HarmonicResult>::finished, this,
             [this, watcher, title, frame, op]()

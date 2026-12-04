@@ -5,10 +5,10 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
-#include <QSaveFile>
-#include <QStandardPaths>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QStringList>
 #include <cmath>
 #include <mutex>
@@ -19,8 +19,9 @@ QString
 TheorySource::label() const
 {
     return preset == TheoryPreset::Planck2018
-               ? (cosmo.isDefault() ? QString("Planck 2018 best fit")
-                                    : QString("LCDM (CLASS, custom parameters)"))
+               ? (cosmo.isDefault()
+                      ? QString("Planck 2018 best fit")
+                      : QString("LCDM (CLASS, custom parameters)"))
                : QString("Theory: %1").arg(QFileInfo(file).completeBaseName());
 }
 
@@ -85,9 +86,9 @@ loadTheorySpectra(const TheorySource &src)
               : src.file;
     QFile file(path);
     if (path.isEmpty() || !file.open(QIODevice::ReadOnly | QIODevice::Text))
-        throw std::runtime_error(
-            path.isEmpty() ? "no theory spectrum file is chosen"
-                           : ("cannot read " + path).toStdString());
+        throw std::runtime_error(path.isEmpty()
+                                     ? "no theory spectrum file is chosen"
+                                     : ("cannot read " + path).toStdString());
 
     static const QRegularExpression sep("[,;\\s]+");
     static const QStringList known = {"TT", "EE", "BB", "TE", "TB", "EB"};
@@ -101,10 +102,10 @@ loadTheorySpectra(const TheorySource &src)
         const QString line = QString::fromUtf8(file.readLine()).trimmed();
         if (line.isEmpty())
             continue;
-        const bool comment = line.startsWith('#');
-        const QStringList parts
-            = (comment ? line.mid(1) : line).trimmed().split(sep,
-                                                              Qt::SkipEmptyParts);
+        const bool comment      = line.startsWith('#');
+        const QStringList parts = (comment ? line.mid(1) : line)
+                                      .trimmed()
+                                      .split(sep, Qt::SkipEmptyParts);
         if (parts.isEmpty())
             continue;
         bool numeric = true;
@@ -134,7 +135,7 @@ loadTheorySpectra(const TheorySource &src)
         QList<double> r;
         for (const QString &p : parts)
         {
-            bool ok  = false;
+            bool ok        = false;
             const double v = p.toDouble(&ok);
             r.append(ok ? v : std::nan(""));
         }

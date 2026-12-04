@@ -1,12 +1,12 @@
 #include "MapOperation.hpp"
-#include "Unseen.hpp"
 
 #include "FitsInfo.hpp"
+#include "MapExpression.hpp"
+#include "NpyReader.hpp"
+#include "Unseen.hpp"
 #include "healpix_cxx/error_handling.h"
 #include "healpix_cxx/fitshandle.h"
 #include "healpix_cxx/healpix_map_fitsio.h"
-#include "MapExpression.hpp"
-#include "NpyReader.hpp"
 
 #include <QFileInfo>
 #include <algorithm>
@@ -60,10 +60,8 @@ load(const OperandSource &op)
         }
         catch (const std::exception &e)
         {
-            throw PlanckError(QString("%1: %2")
-                                  .arg(op.name, e.what())
-                                  .toStdString()
-                                  .c_str());
+            throw PlanckError(
+                QString("%1: %2").arg(op.name, e.what()).toStdString().c_str());
         }
         out.label = QString("%1 (%2)").arg(op.name, file);
         return out;

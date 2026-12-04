@@ -23,14 +23,13 @@ AppSettings::load()
     a.showStatusBar
         = s.value("general/showStatusBar", d.showStatusBar).toBool();
 
-    a.streamingNside
-        = std::clamp(s.value("general/streamingNside", d.streamingNside).toInt(),
-                     512, 8192);
+    a.streamingNside = std::clamp(
+        s.value("general/streamingNside", d.streamingNside).toInt(), 512, 8192);
 
-    a.hdrRendering
-        = s.value("general/hdrRendering", d.hdrRendering).toBool();
+    a.hdrRendering = s.value("general/hdrRendering", d.hdrRendering).toBool();
 
-    const int mtf = s.value("general/mapTexFormat", int(d.mapTexFormat)).toInt();
+    const int mtf
+        = s.value("general/mapTexFormat", int(d.mapTexFormat)).toInt();
     a.mapTexFormat = (mtf >= 0 && mtf <= int(MapTexFormat::Norm8))
                          ? MapTexFormat(mtf)
                          : d.mapTexFormat;
@@ -41,9 +40,10 @@ AppSettings::load()
                             : d.orientation;
     a.viewFromOutside = s.value("view/fromOutside", d.viewFromOutside).toBool();
 
-    const int pj = s.value("view/projection", int(d.projection)).toInt();
-    a.projection = (pj >= 0 && pj <= int(Projection::LAMBERT_AZIMUTHAL)) ? Projection(pj)
-                                                                : d.projection;
+    const int pj     = s.value("view/projection", int(d.projection)).toInt();
+    a.projection     = (pj >= 0 && pj <= int(Projection::LAMBERT_AZIMUTHAL))
+                           ? Projection(pj)
+                           : d.projection;
     a.graticuleColor = QColor(
         s.value("view/graticuleColor", d.graticuleColor.name()).toString());
     if (!a.graticuleColor.isValid())
@@ -89,13 +89,14 @@ AppSettings::load()
     a.plotBackground = color("plot/background", d.plotBackground);
     a.plotForeground = color("plot/foreground", d.plotForeground);
     a.plotLine       = color("plot/line", d.plotLine);
-    a.exportPlotColors = s.value("plot/exportColors", d.exportPlotColors).toBool();
+    a.exportPlotColors
+        = s.value("plot/exportColors", d.exportPlotColors).toBool();
     a.animateOrthoGlobe
         = s.value("view/animateOrthoGlobe", d.animateOrthoGlobe).toBool();
     a.animateProjection
         = s.value("view/animateProjection", d.animateProjection).toBool();
-    a.theoryPreset = std::clamp(
-        s.value("theory/preset", d.theoryPreset).toInt(), 0, 1);
+    a.theoryPreset
+        = std::clamp(s.value("theory/preset", d.theoryPreset).toInt(), 0, 1);
     a.theoryFile = s.value("theory/file", d.theoryFile).toString();
     a.theoryUnit
         = std::clamp(s.value("theory/unit", d.theoryUnit).toInt(), 0, 2);

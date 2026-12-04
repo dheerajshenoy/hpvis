@@ -1,33 +1,33 @@
 #include "HpVis.hpp"
-#include "AboutContent.hpp"
-#include "UsageDialog.hpp"
 
+#include "AboutContent.hpp"
 #include "ColorMapRegistry.hpp"
 #include "Command.hpp"
 #include "DowngradeDialog.hpp"
 #include "ExportDialog.hpp"
-#include "SmoothDialog.hpp"
-#include "MultipoleFilterDialog.hpp"
-#include "HarmonicDialog.hpp"
 #include "FitsHeaderDialog.hpp"
-#include "MaskSourceDialog.hpp"
+#include "HarmonicDialog.hpp"
 #include "MapOperationDialog.hpp"
+#include "MaskBuilderDock.hpp"
+#include "MaskSourceDialog.hpp"
+#include "MultipoleFilterDialog.hpp"
 #include "NpyReader.hpp"
 #include "PixelOrdering.hpp"
 #include "PowerSpectrumDock.hpp"
 #include "RandomMapDialog.hpp"
 #include "RotationDialog.hpp"
-#include <QRegularExpression>
-#include "MaskBuilderDock.hpp"
+#include "SettingsDialog.hpp"
+#include "SmoothDialog.hpp"
+#include "StatisticsDock.hpp"
 #include "TransformDialog.hpp"
 #include "UnitsDialog.hpp"
-#include "SettingsDialog.hpp"
-#include "StatisticsDock.hpp"
+#include "UsageDialog.hpp"
 #include "View.hpp"
 #include "ViewToolBar.hpp"
 
 #include <QActionGroup>
 #include <QApplication>
+#include <QClipboard>
 #include <QColorDialog>
 #include <QDesktopServices>
 #include <QDialog>
@@ -35,27 +35,26 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
-#include <QInputDialog>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QGraphicsView>
-#include <QInputDialog>
-#include <QClipboard>
 #include <QGuiApplication>
+#include <QInputDialog>
 #include <QLabel>
-#include <QSlider>
-#include <QSpinBox>
-#include <QStyle>
-#include <QWidgetAction>
 #include <QLocale>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
+#include <QSlider>
+#include <QSpinBox>
 #include <QStatusBar>
+#include <QStyle>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 #include <cmath>
 #include <iostream>
 #include <tuple>
@@ -78,7 +77,8 @@ themeIcon(const QString &name,
 {
     if (fallback == QStyle::SP_CustomBase)
         return QIcon::fromTheme(name);
-    return QIcon::fromTheme(name, QApplication::style()->standardIcon(fallback));
+    return QIcon::fromTheme(name,
+                            QApplication::style()->standardIcon(fallback));
 }
 
 // Steps by powers of two: the pixel grid only takes power-of-two nsides
@@ -117,8 +117,7 @@ HpVis::HpVis(const argparse::ArgumentParser &parser, QWidget *parent)
     initUI();
     parseArgs(parser);
     // Files given on the command line replace the last session
-    if (m_settings.restoreSession
-        && !parser.is_used("files"))
+    if (m_settings.restoreSession && !parser.is_used("files"))
         restoreSession();
     initShortcuts();
     restoreState(QSettings().value("window/state").toByteArray());
@@ -157,18 +156,20 @@ HpVis::parseArgs(const argparse::ArgumentParser &parser)
     }
 
     if (auto scale = parser.present<std::string>("--cscale"))
-        m_cli.scale
-            = (*scale == "log")     ? ColormapScale::LOG
-              : (*scale == "asinh") ? ColormapScale::ASINH
-                                    : ColormapScale::LINEAR;
+        m_cli.scale = (*scale == "log")     ? ColormapScale::LOG
+                      : (*scale == "asinh") ? ColormapScale::ASINH
+                                            : ColormapScale::LINEAR;
 
     if (auto proj = parser.present<std::string>("--projection"))
     {
         static const QStringList names
-            = {"mollweide", "equirectangular", "orthographic",
-               "azimuthal_equidistant", "gnomonic", "mercator", "sinusoidal",
-               "lambert_cylindrical", "gall_peters", "stereographic",
-               "hammer", "aitoff", "werner", "lambert_azimuthal"};
+            = {"mollweide",    "equirectangular",
+               "orthographic", "azimuthal_equidistant",
+               "gnomonic",     "mercator",
+               "sinusoidal",   "lambert_cylindrical",
+               "gall_peters",  "stereographic",
+               "hammer",       "aitoff",
+               "werner",       "lambert_azimuthal"};
         const int i = names.indexOf(QString::fromStdString(*proj));
         if (i >= 0)
             m_cli.projection = Projection(i);
@@ -199,9 +200,9 @@ HpVis::parseArgs(const argparse::ArgumentParser &parser)
     if (auto out = parser.present<std::string>("--output"))
         m_cli.outputPath = QString::fromStdString(*out);
 
-    const int hdu    = parser.present<int>("--hdu").value_or(0);
+    const int hdu = parser.present<int>("--hdu").value_or(0);
     // --column takes a number or a column name (TT, QQ, ...)
-    int column = 0;
+    int column    = 0;
     QString columnName;
     if (auto c = parser.present<std::string>("--column"))
     {
@@ -282,7 +283,7 @@ HpVis::initUI()
     widget->setContentsMargins(0, 0, 0, 0);
     m_tabWidget = new TabWidget();
     m_tabWidget->setContentsMargins(0, 0, 0, 0);
-    m_toolBar   = new ViewToolBar();
+    m_toolBar      = new ViewToolBar();
     m_explorerDock = new FileExplorerDock(this);
     if (!QSettings().contains("fileExplorer/root"))
         m_explorerDock->setRootPath(startDirectory());
@@ -401,7 +402,8 @@ HpVis::initMenubar()
     m_fileMenu = menuBar->addMenu("&File");
 
     m_fileOpenAction
-        = tag(m_fileMenu->addAction("&Open...", this, [this]() { OpenFile(); }), Command::FileOpen);
+        = tag(m_fileMenu->addAction("&Open...", this, [this]() { OpenFile(); }),
+              Command::FileOpen);
 
     m_fileOpenAction->setIcon(
         themeIcon("document-open", QStyle::SP_DialogOpenButton));
@@ -412,18 +414,19 @@ HpVis::initMenubar()
         themeIcon("document-open-recent", QStyle::SP_DirOpenIcon));
     updateRecentMenu();
 
-    m_fileReopenSessionAction = tag(m_fileMenu->addAction(
-        "Reopen &Last Session", this, &HpVis::restoreSession), Command::FileReopenSession);
+    m_fileReopenSessionAction
+        = tag(m_fileMenu->addAction("Reopen &Last Session", this,
+                                    &HpVis::restoreSession),
+              Command::FileReopenSession);
     m_fileReopenSessionAction->setIcon(
         themeIcon("document-revert", QStyle::SP_BrowserReload));
     connect(m_fileMenu, &QMenu::aboutToShow, this, [this]()
-    {
-        m_fileReopenSessionAction->setEnabled(storedSessionSize() > 0);
-    });
+    { m_fileReopenSessionAction->setEnabled(storedSessionSize() > 0); });
 
     m_fileMenu->addSeparator();
 
-    m_headerAction = tag(m_fileMenu->addAction("FITS &Header...", this, [this]()
+    m_headerAction = tag(m_fileMenu->addAction("FITS &Header...", this,
+                                               [this]()
     {
         if (!m_view)
         {
@@ -446,51 +449,59 @@ HpVis::initMenubar()
         }
         FitsHeaderDialog dialog(m_view->filePath(), m_view->hdu(), this);
         dialog.exec();
-    }), Command::FileHeader);
+    }),
+                         Command::FileHeader);
     m_headerAction->setIcon(
         themeIcon("document-properties", QStyle::SP_FileDialogInfoView));
 
     m_fileSaveMapAction = tag(m_fileMenu->addAction("&Save Map As...", this,
-                                                &HpVis::onSaveMapTriggered), Command::FileSaveMap);
+                                                    &HpVis::onSaveMapTriggered),
+                              Command::FileSaveMap);
     m_fileSaveMapAction->setIcon(
         themeIcon("document-save-as", QStyle::SP_DialogSaveButton));
 
-    m_fileSaveMapMaskAction = tag(
-        m_fileMenu->addAction("Save Map With &Mask Column...", this,
-                              &HpVis::onSaveMapWithMaskTriggered),
-        Command::FileSaveMapWithMask);
+    m_fileSaveMapMaskAction
+        = tag(m_fileMenu->addAction("Save Map With &Mask Column...", this,
+                                    &HpVis::onSaveMapWithMaskTriggered),
+              Command::FileSaveMapWithMask);
 
-    m_fileExportAction = tag(m_fileMenu->addAction("&Export Image...", this,
-                                               &HpVis::onExportActionTriggered), Command::FileExport);
+    m_fileExportAction
+        = tag(m_fileMenu->addAction("&Export Image...", this,
+                                    &HpVis::onExportActionTriggered),
+              Command::FileExport);
     m_fileExportAction->setIcon(
         themeIcon("document-export", QStyle::SP_FileIcon));
 
     m_fileMenu->addSeparator();
 
-    m_fileCloseTabAction = tag(m_fileMenu->addAction("&Close Tab", this, [this]()
+    m_fileCloseTabAction = tag(m_fileMenu->addAction("&Close Tab", this,
+                                                     [this]()
     {
         int index = m_tabWidget->currentIndex();
         if (index >= 0)
             onTabCloseRequested(index);
-    }), Command::FileCloseTab);
+    }),
+                               Command::FileCloseTab);
     m_fileCloseTabAction->setIcon(
         themeIcon("tab-close", QStyle::SP_DialogCloseButton));
 
-    m_fileExitAction = tag(m_fileMenu->addAction("&Exit", this, &HpVis::close), Command::FileExit);
+    m_fileExitAction = tag(m_fileMenu->addAction("&Exit", this, &HpVis::close),
+                           Command::FileExit);
     m_fileExitAction->setIcon(
         themeIcon("application-exit", QStyle::SP_TitleBarCloseButton));
 
     m_editMenu = menuBar->addMenu("&Edit");
     tag(m_editMenu->addAction(themeIcon("edit-copy"), "&Copy Image",
-                          QKeySequence("Ctrl+Shift+C"), this,
-                          [this]()
+                              QKeySequence("Ctrl+Shift+C"), this,
+                              [this]()
     {
         if (!m_view)
             return;
         QGuiApplication::clipboard()->setImage(
             m_view->glWidget()->grabFramebuffer());
         statusBar()->showMessage("Image copied to clipboard", 3000);
-    }), Command::EditCopyImage);
+    }),
+        Command::EditCopyImage);
     m_viewMenu = menuBar->addMenu("&View");
 
     m_viewMenu->addAction(
@@ -500,7 +511,8 @@ HpVis::initMenubar()
         themeIcon("folder-open", QStyle::SP_DirOpenIcon));
 
     m_viewMinimapAction
-        = tag(m_viewMenu->addAction("&Minimap", this, &HpVis::onMinimapToggled), Command::ViewMinimap);
+        = tag(m_viewMenu->addAction("&Minimap", this, &HpVis::onMinimapToggled),
+              Command::ViewMinimap);
     m_viewMinimapAction->setCheckable(true);
 
     m_viewMenu->addSeparator();
@@ -515,9 +527,9 @@ HpVis::initMenubar()
            "Show the sky in Galactic coordinates, north up",
            "Show the sky in Ecliptic coordinates, north up",
            "Show the sky in Equatorial (J2000) coordinates, north up"};
-    const Command orientationCommands[]
-        = {Command::ViewOrientationDefault, Command::ViewOrientationGalactic,
-           Command::ViewOrientationEcliptic, Command::ViewOrientationEquatorial};
+    const Command orientationCommands[] = {
+        Command::ViewOrientationDefault, Command::ViewOrientationGalactic,
+        Command::ViewOrientationEcliptic, Command::ViewOrientationEquatorial};
     for (int i = 0; i < orientationNames.size(); ++i)
     {
         QAction *a = tag(m_orientationMenu->addAction(orientationNames[i]),
@@ -534,8 +546,10 @@ HpVis::initMenubar()
     // Perspective (radio items: Inside / Outside)
     m_perspectiveMenu      = m_viewMenu->addMenu("&Perspective");
     auto *perspectiveGroup = new QActionGroup(this);
-    m_insideAction         = tag(m_perspectiveMenu->addAction("&Inside (sky)"), Command::ViewPerspectiveInside);
-    m_outsideAction        = tag(m_perspectiveMenu->addAction("&Outside (globe)"), Command::ViewPerspectiveOutside);
+    m_insideAction         = tag(m_perspectiveMenu->addAction("&Inside (sky)"),
+                                 Command::ViewPerspectiveInside);
+    m_outsideAction = tag(m_perspectiveMenu->addAction("&Outside (globe)"),
+                          Command::ViewPerspectiveOutside);
     m_insideAction->setStatusTip(
         "The sky seen from the center: longitude increases to the left");
     m_outsideAction->setStatusTip(
@@ -560,8 +574,10 @@ HpVis::initMenubar()
     // Pixel ordering (radio items: Nested / Ring)
     m_pixelOrderingMenu = m_viewMenu->addMenu("Pixel &Ordering");
     auto *orderingGroup = new QActionGroup(this);
-    m_nestedAction      = tag(m_pixelOrderingMenu->addAction("&Nested"), Command::ViewPixelOrderingNested);
-    m_ringAction        = tag(m_pixelOrderingMenu->addAction("&Ring"), Command::ViewPixelOrderingRing);
+    m_nestedAction      = tag(m_pixelOrderingMenu->addAction("&Nested"),
+                              Command::ViewPixelOrderingNested);
+    m_ringAction        = tag(m_pixelOrderingMenu->addAction("&Ring"),
+                              Command::ViewPixelOrderingRing);
     for (QAction *a : {m_nestedAction, m_ringAction})
     {
         a->setCheckable(true);
@@ -577,53 +593,63 @@ HpVis::initMenubar()
 
     m_viewZoomMenu = m_viewMenu->addMenu("&Zoom");
 
-    tag(m_viewZoomMenu->addAction(themeIcon("zoom-in"), "Zoom &In", this, [this]()
+    tag(m_viewZoomMenu->addAction(themeIcon("zoom-in"), "Zoom &In", this,
+                                  [this]()
     {
         if (m_view)
             m_view->glWidget()->zoomStep(1.25f);
-    }), Command::ViewZoomIn);
-    tag(m_viewZoomMenu->addAction(themeIcon("zoom-out"), "Zoom &Out", this, [this]()
+    }),
+        Command::ViewZoomIn);
+    tag(m_viewZoomMenu->addAction(themeIcon("zoom-out"), "Zoom &Out", this,
+                                  [this]()
     {
         if (m_view)
             m_view->glWidget()->zoomStep(0.8f);
-    }), Command::ViewZoomOut);
-    tag(m_viewZoomMenu->addAction(themeIcon("zoom-original"), "Reset Zoom", this,
-                              [this]()
+    }),
+        Command::ViewZoomOut);
+    tag(m_viewZoomMenu->addAction(themeIcon("zoom-original"), "Reset Zoom",
+                                  this,
+                                  [this]()
     {
         if (m_view)
             m_view->glWidget()->resetZoom();
-    }), Command::ViewResetZoom);
+    }),
+        Command::ViewResetZoom);
     tag(m_viewZoomMenu->addAction(themeIcon("zoom-fit-best"), "Zoom To Region",
-                              this, [this]()
+                                  this,
+                                  [this]()
     {
         if (m_view)
             m_view->glWidget()->beginZoomToRegion();
-    }), Command::ViewZoomToRegion);
+    }),
+        Command::ViewZoomToRegion);
 
     m_viewZoomMenu->addSeparator();
 
-    auto zoomLevels
-        = {0.1f, 0.25f, 0.5f, 1.0f,  2.0f,  4.0f,   8.0f,
-       16.0f, 32.0f, 64.0f, 128.0f, 256.0f, 512.0f};
+    auto zoomLevels = {0.1f,  0.25f, 0.5f,  1.0f,   2.0f,   4.0f,  8.0f,
+                       16.0f, 32.0f, 64.0f, 128.0f, 256.0f, 512.0f};
 
-    const Command zoomCommands[]
-        = {Command::ViewZoom10,    Command::ViewZoom25,   Command::ViewZoom50,
-           Command::ViewZoom100,   Command::ViewZoom200,  Command::ViewZoom400,
-           Command::ViewZoom800,   Command::ViewZoom1600, Command::ViewZoom3200,
-           Command::ViewZoom6400,  Command::ViewZoom12800,
-           Command::ViewZoom25600, Command::ViewZoom51200};
+    const Command zoomCommands[] = {
+        Command::ViewZoom10,   Command::ViewZoom25,    Command::ViewZoom50,
+        Command::ViewZoom100,  Command::ViewZoom200,   Command::ViewZoom400,
+        Command::ViewZoom800,  Command::ViewZoom1600,  Command::ViewZoom3200,
+        Command::ViewZoom6400, Command::ViewZoom12800, Command::ViewZoom25600,
+        Command::ViewZoom51200};
     int zoomIndex = 0;
     for (float zoom : zoomLevels)
     {
         QString label = QString::number(zoom * 100) + "x";
-        tag(m_viewZoomMenu->addAction(label, this, [this, zoom]()
+        tag(m_viewZoomMenu->addAction(label, this,
+                                      [this, zoom]()
         {
             if (m_view)
                 m_view->glWidget()->setZoom(zoom);
-        }), zoomCommands[zoomIndex++]);
+        }),
+            zoomCommands[zoomIndex++]);
     }
 
-    // Moves a zoomed-in view; the keys are up to the user (Settings > Shortcuts)
+    // Moves a zoomed-in view; the keys are up to the user (Settings >
+    // Shortcuts)
     QMenu *panMenu = m_viewMenu->addMenu("&Pan");
     const std::tuple<const char *, float, float, Command> pans[]
         = {{"&Left", -1.0f, 0.0f, Command::ViewPanLeft},
@@ -631,29 +657,33 @@ HpVis::initMenubar()
            {"&Up", 0.0f, 1.0f, Command::ViewPanUp},
            {"&Down", 0.0f, -1.0f, Command::ViewPanDown}};
     for (const auto &[name, dx, dy, command] : pans)
-        tag(panMenu->addAction(name, this, [this, dx = dx, dy = dy]()
+        tag(panMenu->addAction(name, this,
+                               [this, dx = dx, dy = dy]()
         {
             if (m_view)
                 m_view->glWidget()->panStep(dx, dy);
-        }), command);
+        }),
+            command);
 
     QMenu *rotationMenu = m_viewMenu->addMenu("&Rotation");
     tag(rotationMenu->addAction("&Set Rotation...", this,
                                 &HpVis::onRotationActionTriggered),
         Command::ViewSetRotation);
-    tag(rotationMenu->addAction("&Reset Rotation", this, [this]()
+    tag(rotationMenu->addAction("&Reset Rotation", this,
+                                [this]()
     {
         if (m_view)
             m_view->glWidget()->resetRotation();
-    }), Command::ViewResetRotation);
+    }),
+        Command::ViewResetRotation);
 
     // Where to look: the poles and the center of the frame shown
     rotationMenu->addSeparator();
     QMenu *centerMenu = rotationMenu->addMenu("&Center On");
-    const std::tuple<const char *, double, double, Command> centers[]
-        = {{"&North Pole", 90.0, 0.0, Command::ViewCenterNorthPole},
-           {"&South Pole", -90.0, 0.0, Command::ViewCenterSouthPole},
-           {"&Equator (0\u00b0, 0\u00b0)", 0.0, 0.0, Command::ViewCenterEquator}};
+    const std::tuple<const char *, double, double, Command> centers[] = {
+        {"&North Pole", 90.0, 0.0, Command::ViewCenterNorthPole},
+        {"&South Pole", -90.0, 0.0, Command::ViewCenterSouthPole},
+        {"&Equator (0\u00b0, 0\u00b0)", 0.0, 0.0, Command::ViewCenterEquator}};
     for (const auto &[name, lat, lon, command] : centers)
         tag(centerMenu->addAction(QString::fromUtf8(name), this,
                                   [this, lat = lat, lon = lon]()
@@ -664,7 +694,8 @@ HpVis::initMenubar()
             double lo, la, ro;
             m_view->glWidget()->rotationAngles(lo, la, ro);
             m_view->glWidget()->centerOn(std::abs(lat) > 89.0 ? lo : lon, lat);
-        }), command);
+        }),
+            command);
 
     // A right click glides the point under it to the center
     rotationMenu->addSeparator();
@@ -686,42 +717,48 @@ HpVis::initMenubar()
                 view->glWidget()->setLockRollOnRecenter(m_lockRollOnRecenter);
             }
     };
-    QAction *recenter = tag(rotationMenu->addAction(
-        "Recenter on &Right Click", this, [this, applyRecenter](bool on)
+    QAction *recenter
+        = tag(rotationMenu->addAction("Recenter on &Right Click", this,
+                                      [this, applyRecenter](bool on)
     {
         m_recenterOnRightClick = on;
         applyRecenter();
-    }), Command::ViewRecenterRightClick);
+    }),
+              Command::ViewRecenterRightClick);
     recenter->setCheckable(true);
     recenter->setChecked(m_recenterOnRightClick);
     recenter->setStatusTip(
         "A right click glides the point under it to the center of the view");
-    QAction *lockRoll = tag(rotationMenu->addAction(
-        "&Lock Roll When Recentering", this, [this, applyRecenter](bool on)
+    QAction *lockRoll
+        = tag(rotationMenu->addAction("&Lock Roll When Recentering", this,
+                                      [this, applyRecenter](bool on)
     {
         m_lockRollOnRecenter = on;
         applyRecenter();
-    }), Command::ViewLockRoll);
+    }),
+              Command::ViewLockRoll);
     lockRoll->setCheckable(true);
     lockRoll->setChecked(m_lockRollOnRecenter);
     lockRoll->setStatusTip("In the free orientation, keep the roll of the "
                            "view when recentering (a frame keeps north up)");
 
-    m_viewResetViewAction = tag(m_viewMenu->addAction("&Reset View", this, [this]()
+    m_viewResetViewAction = tag(m_viewMenu->addAction("&Reset View", this,
+                                                      [this]()
     {
         if (m_view)
             m_view->glWidget()->resetView();
-    }), Command::ViewResetView);
+    }),
+                                Command::ViewResetView);
     m_viewResetViewAction->setIcon(
         themeIcon("view-refresh", QStyle::SP_BrowserReload));
-
 
     m_viewMenu->addSeparator();
 
     // Colors
     QMenu *colorsMenu = m_viewMenu->addMenu("&Colors");
     tag(colorsMenu->addAction(themeIcon("preferences-desktop-color"),
-                          "&Background Color...", this, [this]()
+                              "&Background Color...", this,
+                              [this]()
     {
         if (!m_view)
             return;
@@ -729,9 +766,11 @@ HpVis::initMenubar()
                                           this, "Select Background Color");
         if (c.isValid())
             onBackgroundColorChanged(c);
-    }), Command::ViewBackgroundColor);
+    }),
+        Command::ViewBackgroundColor);
     tag(colorsMenu->addAction(themeIcon("preferences-desktop-color"),
-                          "&Unseen Pixel Color...", this, [this]()
+                              "&Unseen Pixel Color...", this,
+                              [this]()
     {
         if (!m_view)
             return;
@@ -739,13 +778,15 @@ HpVis::initMenubar()
                                           this, "Select Unseen Color");
         if (c.isValid())
             onUnseenColorChanged(c);
-    }), Command::ViewUnseenColor);
+    }),
+        Command::ViewUnseenColor);
 
     // Graticule spacing and color
-    m_graticuleMenu       = m_viewMenu->addMenu("&Graticule");
-    m_graticuleShowAction = tag(m_graticuleMenu->addAction(
-        "&Show Graticule", this, &HpVis::onGraticuleToggled),
-        Command::ViewGraticuleShow);
+    m_graticuleMenu = m_viewMenu->addMenu("&Graticule");
+    m_graticuleShowAction
+        = tag(m_graticuleMenu->addAction("&Show Graticule", this,
+                                         &HpVis::onGraticuleToggled),
+              Command::ViewGraticuleShow);
     m_graticuleShowAction->setCheckable(true);
     auto *stepWidget = new QWidget;
     auto *stepLayout = new QHBoxLayout(stepWidget);
@@ -762,8 +803,9 @@ HpVis::initMenubar()
     auto *stepAction = new QWidgetAction(this);
     stepAction->setDefaultWidget(stepWidget);
     m_graticuleMenu->addAction(stepAction);
-    connect(m_graticuleStepSpin, qOverload<double>(&QDoubleSpinBox::valueChanged),
-            this, [this](double deg)
+    connect(m_graticuleStepSpin,
+            qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double deg)
     {
         if (m_view)
             m_view->glWidget()->setGraticuleStep(deg);
@@ -813,8 +855,7 @@ HpVis::initMenubar()
                 set(c);
                 setSwatchColor(btn, c);
             });
-            connect(dlg, &QColorDialog::rejected, this,
-                    [btn, set, before]()
+            connect(dlg, &QColorDialog::rejected, this, [btn, set, before]()
             {
                 set(before);
                 setSwatchColor(btn, before);
@@ -822,17 +863,17 @@ HpVis::initMenubar()
             dlg->open();
         });
     };
-    addColorRow(m_graticuleMenu, m_graticuleColorButton, false,
-                [this]() { return m_view->glWidget()->graticuleColor(); },
-                [this](const QColor &c)
+    addColorRow(m_graticuleMenu, m_graticuleColorButton, false, [this]()
+    { return m_view->glWidget()->graticuleColor(); }, [this](const QColor &c)
     {
         if (m_view)
             m_view->glWidget()->setGraticuleColor(c);
     }, "Select Graticule Color");
 
     // Pixel grid: the boundaries of the HEALPix pixels of any nside
-    QMenu *cellMenu     = m_viewMenu->addMenu("&Pixel Grid");
-    m_cellGridShowAction = tag(cellMenu->addAction("&Show Pixel Grid"), Command::ViewPixelGridShow);
+    QMenu *cellMenu      = m_viewMenu->addMenu("&Pixel Grid");
+    m_cellGridShowAction = tag(cellMenu->addAction("&Show Pixel Grid"),
+                               Command::ViewPixelGridShow);
     m_cellGridShowAction->setCheckable(true);
     connect(m_cellGridShowAction, &QAction::toggled, this, [this](bool on)
     {
@@ -864,7 +905,8 @@ HpVis::initMenubar()
         const QSignalBlocker block(m_cellGridNsideSpin);
         m_cellGridNsideSpin->setValue(gl->cellGridNside());
     });
-    m_cellLabelsAction = tag(cellMenu->addAction("Show Pixel &Numbers"), Command::ViewPixelGridNumbers);
+    m_cellLabelsAction = tag(cellMenu->addAction("Show Pixel &Numbers"),
+                             Command::ViewPixelGridNumbers);
     m_cellLabelsAction->setCheckable(true);
     connect(m_cellLabelsAction, &QAction::toggled, this, [this](bool on)
     {
@@ -875,9 +917,8 @@ HpVis::initMenubar()
         if (on && !m_view->glWidget()->cellGridEnabled())
             m_cellGridShowAction->setChecked(true);
     });
-    addColorRow(cellMenu, m_cellGridColorButton, true,
-                [this]() { return m_view->glWidget()->cellGridColor(); },
-                [this](const QColor &c)
+    addColorRow(cellMenu, m_cellGridColorButton, true, [this]()
+    { return m_view->glWidget()->cellGridColor(); }, [this](const QColor &c)
     {
         if (m_view)
             m_view->glWidget()->setCellGridColor(c);
@@ -897,52 +938,64 @@ HpVis::initMenubar()
            {"&Line (great circle)", OpenGLWidget::RegionShape::Line,
             Command::ViewRegionLine}};
     for (const auto &[name, shape, command] : shapes)
-        tag(regionMenu->addAction(name, this, [this, shape = shape]()
+        tag(regionMenu->addAction(name, this,
+                                  [this, shape = shape]()
         {
             if (m_view)
                 m_view->glWidget()->beginStatsRegion(shape);
-        }), command);
+        }),
+            command);
     regionMenu->addSeparator();
     tag(regionMenu->addAction(themeIcon("edit-clear"), "&Clear Region", this,
                               [this]()
     {
         if (m_view)
             m_view->glWidget()->clearStatsRegion();
-    }), Command::ViewRegionClear);
+    }),
+        Command::ViewRegionClear);
 
     // Colormap: the colors of the map and of its color bar
-    m_colormapMenu = menuBar->addMenu("&Colormap");
+    m_colormapMenu    = menuBar->addMenu("&Colormap");
     QMenu *customMenu = m_colormapMenu->addMenu("Custom Colormaps");
-    tag(customMenu->addAction(themeIcon("document-open", QStyle::SP_DialogOpenButton),
-                          "&Load Colormap...", this,
-                          &HpVis::onLoadColormapTriggered), Command::ColormapLoad);
+    tag(customMenu->addAction(
+            themeIcon("document-open", QStyle::SP_DialogOpenButton),
+            "&Load Colormap...", this, &HpVis::onLoadColormapTriggered),
+        Command::ColormapLoad);
     tag(customMenu->addAction(themeIcon("folder-open", QStyle::SP_DirOpenIcon),
-                          "&Open Colormaps Folder", this, []()
+                              "&Open Colormaps Folder", this,
+                              []()
     {
         QDesktopServices::openUrl(
             QUrl::fromLocalFile(ColormapRegistry::instance().directory()));
-    }), Command::ColormapOpenFolder);
+    }),
+        Command::ColormapOpenFolder);
 
-    m_reverseColormapAction = tag(m_colormapMenu->addAction(
-        "Re&verse Colormap", this, &HpVis::onColormapInvertChanged), Command::ColormapReverse);
+    m_reverseColormapAction
+        = tag(m_colormapMenu->addAction("Re&verse Colormap", this,
+                                        &HpVis::onColormapInvertChanged),
+              Command::ColormapReverse);
     m_reverseColormapAction->setCheckable(true);
     m_reverseColormapAction->setIcon(themeIcon("object-flip-horizontal"));
 
     m_colormapMenu->addSeparator();
-    QMenu *colorBarMenu = m_colormapMenu->addMenu("&Color Bar");
-    m_viewColorBarAction
-        = tag(colorBarMenu->addAction("&Show Color Bar", this, [this](bool state)
+    QMenu *colorBarMenu  = m_colormapMenu->addMenu("&Color Bar");
+    m_viewColorBarAction = tag(colorBarMenu->addAction("&Show Color Bar", this,
+                                                       [this](bool state)
     {
         if (m_view)
             m_view->glWidget()->setColorBarVisible(state);
-    }), Command::ColorBarShow);
+    }),
+                               Command::ColorBarShow);
     m_viewColorBarAction->setCheckable(true);
     m_viewColorBarAction->setChecked(true);
     colorBarMenu->addSeparator();
-    auto *scaleGroup    = new QActionGroup(this);
-    m_scaleLinearAction = tag(colorBarMenu->addAction("&Linear"), Command::ColorBarLinear);
-    m_scaleLogAction    = tag(colorBarMenu->addAction("L&ogarithmic"), Command::ColorBarLog);
-    m_scaleAsinhAction  = tag(colorBarMenu->addAction("&Asinh"), Command::ColorBarAsinh);
+    auto *scaleGroup = new QActionGroup(this);
+    m_scaleLinearAction
+        = tag(colorBarMenu->addAction("&Linear"), Command::ColorBarLinear);
+    m_scaleLogAction
+        = tag(colorBarMenu->addAction("L&ogarithmic"), Command::ColorBarLog);
+    m_scaleAsinhAction
+        = tag(colorBarMenu->addAction("&Asinh"), Command::ColorBarAsinh);
     for (QAction *a :
          {m_scaleLinearAction, m_scaleLogAction, m_scaleAsinhAction})
     {
@@ -985,11 +1038,14 @@ HpVis::initMenubar()
 
     colorBarMenu->addSeparator();
     tag(colorBarMenu->addAction("&Range...", this,
-                            &HpVis::onColormapRangeActionTriggered), Command::ColorBarRange);
+                                &HpVis::onColormapRangeActionTriggered),
+        Command::ColorBarRange);
     tag(colorBarMenu->addAction(themeIcon("edit-undo"), "Re&set Range", this,
-                            &HpVis::onColormapRangeResetRequested), Command::ColorBarResetRange);
+                                &HpVis::onColormapRangeResetRequested),
+        Command::ColorBarResetRange);
     tag(colorBarMenu->addAction("&Percentile Range...", this,
-                            &HpVis::onColormapPercentileRequested), Command::ColorBarPercentile);
+                                &HpVis::onColormapPercentileRequested),
+        Command::ColorBarPercentile);
 
     m_masksMenu = menuBar->addMenu("&Masks");
     rebuildMasksMenu(nullptr);
@@ -999,19 +1055,24 @@ HpVis::initMenubar()
     QMenu *mapsMenu = m_toolsMenu->addMenu("&Maps");
 
     tag(mapsMenu->addAction("&Operate on Maps...", this,
-                           &HpVis::onOperateTriggered), Command::ToolsOperate);
+                            &HpVis::onOperateTriggered),
+        Command::ToolsOperate);
     tag(mapsMenu->addAction("Change &Resolution...", this,
-                           &HpVis::onDowngradeTriggered), Command::ToolsResolution);
+                            &HpVis::onDowngradeTriggered),
+        Command::ToolsResolution);
     tag(mapsMenu->addAction("&Beam Smoothing...", this,
-                           &HpVis::onSmoothTriggered), Command::ToolsSmooth);
+                            &HpVis::onSmoothTriggered),
+        Command::ToolsSmooth);
     tag(mapsMenu->addAction("&Multipole Filter...", this,
-                           &HpVis::onMultipoleFilterTriggered),
+                            &HpVis::onMultipoleFilterTriggered),
         Command::ToolsMultipoleFilter);
     tag(mapsMenu->addAction("&Derivatives and E/B Maps...", this,
-                           &HpVis::onHarmonicTriggered), Command::ToolsHarmonic);
+                            &HpVis::onHarmonicTriggered),
+        Command::ToolsHarmonic);
     mapsMenu->addSeparator();
     tag(mapsMenu->addAction("Convert &Units...", this,
-                            &HpVis::onUnitsTriggered), Command::ToolsUnits);
+                            &HpVis::onUnitsTriggered),
+        Command::ToolsUnits);
     tag(mapsMenu->addAction("&Data Transform...", this,
                             &HpVis::onTransformTriggered),
         Command::ToolsTransform);
@@ -1034,25 +1095,30 @@ HpVis::initMenubar()
         tag(m_maskDock->toggleViewAction(), Command::ToolsMaskBuilder));
 
     m_toolsMenu->addSeparator();
-    m_toolsSettingsAction = tag(m_toolsMenu->addAction(
-        "&Settings...", this, &HpVis::onSettingsActionTriggered), Command::ToolsSettings);
+    m_toolsSettingsAction
+        = tag(m_toolsMenu->addAction("&Settings...", this,
+                                     &HpVis::onSettingsActionTriggered),
+              Command::ToolsSettings);
     m_toolsSettingsAction->setIcon(themeIcon("preferences-system"));
 
     auto helpMenu = menuBar->addMenu("&Help");
 
     // The guide (docs/USAGE.md); one dialog, kept so it reopens where it was
-    QAction *usage = tag(helpMenu->addAction("&Usage", this, [this]()
+    QAction *usage = tag(helpMenu->addAction("&Usage", this,
+                                             [this]()
     {
         if (!m_usageDialog)
             m_usageDialog = new UsageDialog(this);
         m_usageDialog->show();
         m_usageDialog->raise();
         m_usageDialog->activateWindow();
-    }), Command::HelpUsage);
+    }),
+                         Command::HelpUsage);
     usage->setShortcut(QKeySequence("F1"));
     usage->setIcon(themeIcon("help-contents", QStyle::SP_DialogHelpButton));
     helpMenu->addSeparator();
-    QAction *about = tag(helpMenu->addAction("&About", this, [this]()
+    QAction *about = tag(helpMenu->addAction("&About", this,
+                                             [this]()
     {
         // The same content as the About page of the settings
         QDialog dialog(this);
@@ -1062,13 +1128,14 @@ HpVis::initMenubar()
         layout->addWidget(new AboutContent());
 
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog,
+                &QDialog::reject);
         buttons->setContentsMargins(12, 0, 12, 0);
         layout->addWidget(buttons);
         dialog.exec();
-    }), Command::HelpAbout);
-    about->setIcon(
-        themeIcon("help-about", QStyle::SP_MessageBoxInformation));
+    }),
+                         Command::HelpAbout);
+    about->setIcon(themeIcon("help-about", QStyle::SP_MessageBoxInformation));
 }
 
 // Rebuilds File > Open Recent from the saved list
@@ -1095,9 +1162,9 @@ HpVis::updateRecentMenu()
     }
 
     m_fileOpenRecentMenu->addSeparator();
-    m_fileOpenRecentMenu->addAction(themeIcon("edit-clear-history",
-                                              QStyle::SP_DialogResetButton),
-                                    "&Clear Recent Files", this, [this]()
+    m_fileOpenRecentMenu->addAction(
+        themeIcon("edit-clear-history", QStyle::SP_DialogResetButton),
+        "&Clear Recent Files", this, [this]()
     {
         m_recentFiles.clear();
         updateRecentMenu();
@@ -1228,7 +1295,8 @@ HpVis::OpenFile(const QString &filePath, int hdu, int column,
     {
         auto files = QFileDialog::getOpenFileNames(
             this, "Open FITS File", startDirectory(),
-            "Map Files (*.fits *.fit *.fts *.npy *.npz);;FITS Files (*.fits *.fit "
+            "Map Files (*.fits *.fit *.fts *.npy *.npz);;FITS Files (*.fits "
+            "*.fit "
             "*.fts);;"
             "NumPy Files (*.npy *.npz);;All Files (*)");
 
@@ -1356,15 +1424,20 @@ HpVis::updateControlsFromView(const View *view)
     m_toolBar->setProjection(gl->projection());
     switch (gl->colormapScale())
     {
-    case ColormapScale::LINEAR: m_scaleLinearAction->setChecked(true); break;
-    case ColormapScale::LOG: m_scaleLogAction->setChecked(true); break;
-    case ColormapScale::ASINH: m_scaleAsinhAction->setChecked(true); break;
+        case ColormapScale::LINEAR:
+            m_scaleLinearAction->setChecked(true);
+            break;
+        case ColormapScale::LOG:
+            m_scaleLogAction->setChecked(true);
+            break;
+        case ColormapScale::ASINH:
+            m_scaleAsinhAction->setChecked(true);
+            break;
     }
     {
         const QSignalBlocker block(m_asinhSlider);
-        m_asinhSlider->setValue(
-            int(std::lround((std::log10(gl->asinhSoftening()) + 3.0) / 3.0
-                            * 100.0)));
+        m_asinhSlider->setValue(int(std::lround(
+            (std::log10(gl->asinhSoftening()) + 3.0) / 3.0 * 100.0)));
     }
     m_graticuleShowAction->setChecked(gl->graticuleEnabled());
     {
@@ -1487,7 +1560,8 @@ HpVis::buildMasksMenu(const View *view)
     OpenGLWidget *gl = view ? view->glWidget() : nullptr;
 
     QAction *add = tag(m_masksMenu->addAction(themeIcon("list-add"),
-                                          "&Add Mask...", this, [this]()
+                                              "&Add Mask...", this,
+                                              [this]()
     {
         const auto files = QFileDialog::getOpenFileNames(
             this, "Load Mask(s)", "",
@@ -1495,26 +1569,32 @@ HpVis::buildMasksMenu(const View *view)
             "NumPy Files (*.npy *.npz);;All Files (*)");
         if (!files.isEmpty())
             onMaskFilesSelected(files);
-    }), Command::MaskAdd);
+    }),
+                       Command::MaskAdd);
     add->setEnabled(gl);
 
-    QAction *addColumn = tag(m_masksMenu->addAction(
-        themeIcon("list-add"), "Add Mask From &Map Column...", this, [this]()
+    QAction *addColumn
+        = tag(m_masksMenu->addAction(themeIcon("list-add"),
+                                     "Add Mask From &Map Column...", this,
+                                     [this]()
     {
         if (!m_view)
             return;
         MaskSourceDialog dialog(openMaps(), m_view, this);
         if (dialog.exec() == QDialog::Accepted && m_view)
             m_view->glWidget()->addMasks(dialog.selected());
-    }), Command::MaskAddFromColumn);
+    }),
+              Command::MaskAddFromColumn);
     addColumn->setEnabled(gl);
 
     m_masksMenu->addSeparator();
     auto addClear = [this, gl]()
     {
-        QAction *clear = tag(m_masksMenu->addAction(
-            themeIcon("edit-clear", QStyle::SP_DialogResetButton),
-            "&Clear All", this, &HpVis::onMaskCleared), Command::MaskClear);
+        QAction *clear
+            = tag(m_masksMenu->addAction(
+                      themeIcon("edit-clear", QStyle::SP_DialogResetButton),
+                      "&Clear All", this, &HpVis::onMaskCleared),
+                  Command::MaskClear);
         clear->setEnabled(gl && gl->maskCount() > 0);
     };
 
@@ -1572,8 +1652,8 @@ HpVis::buildMasksMenu(const View *view)
         });
     }
 
-    QAction *strength
-        = tag(m_masksMenu->addAction("Dim &Strength...", this, [this]()
+    QAction *strength = tag(m_masksMenu->addAction("Dim &Strength...", this,
+                                                   [this]()
     {
         if (!m_view)
             return;
@@ -1584,7 +1664,8 @@ HpVis::buildMasksMenu(const View *view)
             0, 100, 1, &ok);
         if (ok)
             m_view->glWidget()->setMaskOpacity(v / 100.0f);
-    }), Command::MaskDimStrength);
+    }),
+                            Command::MaskDimStrength);
     strength->setEnabled(gl->maskMode() == 1);
 
     m_masksMenu->addSeparator();
@@ -1680,11 +1761,10 @@ HpVis::onColormapPercentileRequested()
 {
     if (!m_view)
         return;
-    bool ok = false;
-    const double p
-        = QInputDialog::getDouble(this, "Percentile Range",
-                                  "Clip this percent at each end:", 1.0, 0.0,
-                                  49.9, 2, &ok);
+    bool ok        = false;
+    const double p = QInputDialog::getDouble(
+        this, "Percentile Range", "Clip this percent at each end:", 1.0, 0.0,
+        49.9, 2, &ok);
     if (ok)
         m_view->glWidget()->setColormapPercentiles(p, 100.0 - p);
 }
@@ -2017,14 +2097,14 @@ HpVis::collectShortcutTargets(QMenu *menu, const QStringList &path,
                            a->shortcut().toString(QKeySequence::PortableText));
 
         ShortcutTarget t;
-        t.action              = a;
-        t.cmd                 = cmd;
-        t.command.id          = commandId(cmd);
-        t.command.label       = (path.mid(1) + QStringList{text}).join(" > ");
-        t.command.category    = path.value(0);
-        t.command.defaultKey  = QKeySequence(
-            a->property("hpvisDefaultKey").toString(),
-            QKeySequence::PortableText);
+        t.action           = a;
+        t.cmd              = cmd;
+        t.command.id       = commandId(cmd);
+        t.command.label    = (path.mid(1) + QStringList{text}).join(" > ");
+        t.command.category = path.value(0);
+        t.command.defaultKey
+            = QKeySequence(a->property("hpvisDefaultKey").toString(),
+                           QKeySequence::PortableText);
         out.append(t);
     }
 }
@@ -2048,13 +2128,12 @@ HpVis::shortcutTargets()
     for (const auto &[cmd, label] : region)
     {
         ShortcutTarget t;
-        t.cmd              = cmd;
-        t.command.id       = commandId(cmd);
-        t.command.label    = label;
-        t.command.category = "Region selection";
-        t.command.defaultKey
-            = QKeySequence(cmd == Command::RegionFinish ? Qt::Key_Return
-                                                        : Qt::Key_Escape);
+        t.cmd                = cmd;
+        t.command.id         = commandId(cmd);
+        t.command.label      = label;
+        t.command.category   = "Region selection";
+        t.command.defaultKey = QKeySequence(
+            cmd == Command::RegionFinish ? Qt::Key_Return : Qt::Key_Escape);
         out.append(t);
     }
     return out;
@@ -2321,7 +2400,8 @@ HpVis::onUnitsTriggered()
         m_unitsDialog = new UnitsDialog([this]() { return m_view; }, this);
         connect(m_unitsDialog, &UnitsDialog::mapReady, this,
                 [this](std::shared_ptr<Healpix_Map<float>> map,
-                       const QString &title, SkyFrame frame, const QString &unit)
+                       const QString &title, SkyFrame frame,
+                       const QString &unit)
         {
             openComputedMap(map, title, frame);
             if (m_view && m_view->isComputed())
@@ -2343,7 +2423,8 @@ HpVis::onRandomMapTriggered()
         m_randomDialog = new RandomMapDialog(this);
         connect(m_randomDialog, &RandomMapDialog::mapReady, this,
                 [this](std::shared_ptr<Healpix_Map<float>> map,
-                       const QString &title, SkyFrame frame, const QString &unit)
+                       const QString &title, SkyFrame frame,
+                       const QString &unit)
         {
             openComputedMap(map, title, frame);
             if (m_view && m_view->isComputed())
@@ -2367,8 +2448,8 @@ HpVis::openComputedMap(std::shared_ptr<Healpix_Map<float>> map,
 
 // A computed map with several columns, in one tab
 void
-HpVis::openComputedColumns(std::vector<ComputedColumn> columns, const QString &title,
-                           SkyFrame frame, int current)
+HpVis::openComputedColumns(std::vector<ComputedColumn> columns,
+                           const QString &title, SkyFrame frame, int current)
 {
     View *view = new View(this);
     view->hide();
@@ -2426,8 +2507,9 @@ HpVis::saveMapDialog(bool withMask)
     if (!m_view->isComputed())
         name = QFileInfo(name).completeBaseName();
     name.replace(QRegularExpression("[/\\\\:*?\"<>|]"), "_");
-    const QString suggestion = (name.trimmed().isEmpty() ? "map" : name.trimmed())
-                               + (withMask ? "_masked" : "") + ".fits";
+    const QString suggestion
+        = (name.trimmed().isEmpty() ? "map" : name.trimmed())
+          + (withMask ? "_masked" : "") + ".fits";
     QFileDialog dialog(this, "Save Map As", startDirectory() + "/" + suggestion,
                        "FITS Files (*.fits);;All Files (*)");
     dialog.setAcceptMode(QFileDialog::AcceptSave);
@@ -2442,10 +2524,9 @@ HpVis::saveMapDialog(bool withMask)
     {
         path += ".fits";
         if (QFileInfo::exists(path)
-            && QMessageBox::question(
-                   this, "Save Map",
-                   QString("%1 already exists. Overwrite it?")
-                       .arg(QFileInfo(path).fileName()))
+            && QMessageBox::question(this, "Save Map",
+                                     QString("%1 already exists. Overwrite it?")
+                                         .arg(QFileInfo(path).fileName()))
                    != QMessageBox::Yes)
             return;
     }

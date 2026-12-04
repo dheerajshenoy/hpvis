@@ -34,8 +34,8 @@ struct TheorySource
 };
 
 // Text table (l TT TE EE BB, D_l in uK^2) of the spectra CLASS computes for
-// `params`, cached on disk: the path of the cached file, computing it first when
-// it is not there yet (tens of seconds; run it on a worker thread). Throws
+// `params`, cached on disk: the path of the cached file, computing it first
+// when it is not there yet (tens of seconds; run it on a worker thread). Throws
 // std::runtime_error.
 QString
 ensureTheoryTable(const CosmoParams &params);

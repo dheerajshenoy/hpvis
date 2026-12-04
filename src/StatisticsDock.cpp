@@ -5,6 +5,7 @@
 #include "View.hpp"
 
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
@@ -13,15 +14,14 @@
 #include <QFormLayout>
 #include <QFutureWatcher>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHeaderView>
+#include <QJSValue>
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
 #include <QQuickItem>
-#include <QClipboard>
-#include <QGuiApplication>
-#include <QHeaderView>
-#include <QJSValue>
 #include <QQuickView>
 #include <QSettings>
 #include <QSpinBox>
@@ -72,8 +72,8 @@ StatisticsDock::StatisticsDock(QWidget *parent)
     m_table->setShowGrid(false);
     m_table->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     static const char *const names[kRowCount]
-        = {"Nside",   "Npix",    "Valid pixels", "Sky fraction", "Area",
-           "Min",     "Max",     "Average",      "RMS",          "Std dev"};
+        = {"Nside", "Npix", "Valid pixels", "Sky fraction", "Area",
+           "Min",   "Max",  "Average",      "RMS",          "Std dev"};
     for (int r = 0; r < kRowCount; ++r)
     {
         m_table->setItem(r, 0, new QTableWidgetItem(names[r]));
@@ -85,8 +85,8 @@ StatisticsDock::StatisticsDock(QWidget *parent)
         }
     }
     m_table->resizeRowsToContents();
-    int height = m_table->horizontalHeader()->height()
-                 + 2 * m_table->frameWidth();
+    int height
+        = m_table->horizontalHeader()->height() + 2 * m_table->frameWidth();
     for (int r = 0; r < kRowCount; ++r)
         height += m_table->rowHeight(r);
     m_table->setFixedHeight(height);
@@ -181,7 +181,8 @@ StatisticsDock::initHistogramUI(QWidget *parent)
     m_regionCheck = new QCheckBox("Region");
     m_regionCheck->setToolTip("Also plot the pixels inside the selected "
                               "region (Ctrl + Shift + drag on the map)");
-    m_regionCheck->setChecked(settings.value("histogram/region", true).toBool());
+    m_regionCheck->setChecked(
+        settings.value("histogram/region", true).toBool());
 
     auto *row2 = new QHBoxLayout();
     row2->addWidget(m_densityCheck);
@@ -384,8 +385,7 @@ StatisticsDock::updateTable()
         for (int c = 1; c < 3; ++c)
             set(r, c, "-");
 
-    constexpr double kSkyDeg2
-        = 4.0 * M_PI * (180.0 / M_PI) * (180.0 / M_PI);
+    constexpr double kSkyDeg2 = 4.0 * M_PI * (180.0 / M_PI) * (180.0 / M_PI);
 
     if (hasMap)
     {
@@ -428,8 +428,8 @@ StatisticsDock::updateTable()
             set(RowArea, 2,
                 QString("length %1\u00b0").arg(s.lengthDeg, 0, 'g', 6));
         else
-            set(RowArea, 2, QString("%1 deg\u00b2").arg(validFrac * kSkyDeg2, 0,
-                                                       'g', 6));
+            set(RowArea, 2,
+                QString("%1 deg\u00b2").arg(validFrac * kSkyDeg2, 0, 'g', 6));
         if (s.valid > 0)
         {
             set(RowMin, 2, num(s.min));
@@ -451,8 +451,9 @@ StatisticsDock::copyTable()
     QTextStream out(&text);
     out << "Statistic\tWhole map\tRegion\n";
     for (int r = 0; r < kRowCount; ++r)
-        out << m_table->item(r, 0)->text() << '\t' << m_table->item(r, 1)->text()
-            << '\t' << m_table->item(r, 2)->text() << '\n';
+        out << m_table->item(r, 0)->text() << '\t'
+            << m_table->item(r, 1)->text() << '\t'
+            << m_table->item(r, 2)->text() << '\n';
     QGuiApplication::clipboard()->setText(text);
 }
 
@@ -753,7 +754,7 @@ currentHistogram(QQuickItem *root, plotrenderer::Plot &plot)
     const double floor = root->property("floorValue").toDouble();
     for (const QVariant &cv : curves.toList())
     {
-        const QVariantMap m = cv.toMap();
+        const QVariantMap m       = cv.toMap();
         const QVariantList values = m.value("values").toList();
         plotrenderer::Curve c;
         c.name  = m.value("name").toString();
@@ -796,7 +797,7 @@ StatisticsDock::exportImage()
     QString ext = QFileInfo(path).suffix().toLower();
     if (ext.isEmpty())
     {
-        ext = filter.startsWith("SVG") ? "svg"
+        ext = filter.startsWith("SVG")   ? "svg"
               : filter.startsWith("PDF") ? "pdf"
                                          : "png";
         path += "." + ext;

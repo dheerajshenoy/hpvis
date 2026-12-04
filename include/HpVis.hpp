@@ -1,22 +1,22 @@
 #pragma once
 
 #include "AppSettings.hpp"
-#include "argparse.hpp"
 #include "Command.hpp"
-#include "healpix_cxx/healpix_map.h"
-#include "healpix_cxx/healpix_map_fitsio.h"
+#include "FileExplorerDock.hpp"
 #include "MapColumn.hpp"
 #include "OpenGLWidget.hpp"
 #include "OpenMap.hpp"
 #include "PowerSpectrumDock.hpp"
 #include "RecentFiles.hpp"
 #include "Shortcuts.hpp"
-#include "FileExplorerDock.hpp"
 #include "StatisticsDock.hpp"
 #include "StatusBar.hpp"
 #include "TabWidget.hpp"
 #include "View.hpp"
 #include "ViewToolBar.hpp"
+#include "argparse.hpp"
+#include "healpix_cxx/healpix_map.h"
+#include "healpix_cxx/healpix_map_fitsio.h"
 
 #include <QMainWindow>
 #include <QPointer>
@@ -160,8 +160,8 @@ private slots:
     void onColormapRangeActionTriggered();
 
 private:
-    QPair<QKeySequence, QKeySequence> m_regionKeys{QKeySequence(Qt::Key_Return),
-                                                   QKeySequence(Qt::Key_Escape)};
+    QPair<QKeySequence, QKeySequence> m_regionKeys{
+        QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Escape)};
     bool m_shortcutsReady = false; // the built-in keys are in place
     CliOptions m_cli;
     QSet<QString> m_cliPaths; // files opened from the command line
@@ -175,26 +175,26 @@ private:
         int column = 0;
     };
     QList<SessionEntry> m_sessionQueue;
-    int m_sessionPos        = 0; // next entry to open
-    int m_sessionCurrent    = -1; // entry that was the current tab
-    int m_sessionMissing    = 0;
+    int m_sessionPos     = 0;  // next entry to open
+    int m_sessionCurrent = -1; // entry that was the current tab
+    int m_sessionMissing = 0;
     QPointer<View> m_sessionCurrentView;
 
     QMenu *m_editMenu                = nullptr;
     QAction *m_editCopyParamsAction  = nullptr;
     QAction *m_editPasteParamsAction = nullptr;
 
-    QMenu *m_fileMenu           = nullptr;
-    QAction *m_fileOpenAction   = nullptr;
-    QMenu *m_fileOpenRecentMenu = nullptr;
+    QMenu *m_fileMenu                  = nullptr;
+    QAction *m_fileOpenAction          = nullptr;
+    QMenu *m_fileOpenRecentMenu        = nullptr;
     QAction *m_fileReopenSessionAction = nullptr;
     RecentFiles m_recentFiles;
-    AppSettings m_settings        = AppSettings::load();
-    QAction *m_fileSaveMapAction  = nullptr;
+    AppSettings m_settings           = AppSettings::load();
+    QAction *m_fileSaveMapAction     = nullptr;
     QAction *m_fileSaveMapMaskAction = nullptr;
-    QAction *m_fileExportAction   = nullptr;
-    QAction *m_fileExitAction     = nullptr;
-    QAction *m_fileCloseTabAction = nullptr;
+    QAction *m_fileExportAction      = nullptr;
+    QAction *m_fileExitAction        = nullptr;
+    QAction *m_fileCloseTabAction    = nullptr;
 
     QMenu *m_viewMenu             = nullptr;
     QMenu *m_colormapMenu         = nullptr;
@@ -203,51 +203,51 @@ private:
     QAction *m_viewColorBarAction = nullptr;
     QMenu *m_orientationMenu      = nullptr;
     QList<QAction *> m_orientationActions; // indexed by Orientation
-    QMenu *m_perspectiveMenu         = nullptr;
-    QAction *m_insideAction          = nullptr;
-    QAction *m_outsideAction         = nullptr;
-    QMenu *m_pixelOrderingMenu       = nullptr;
-    QAction *m_nestedAction          = nullptr;
-    QAction *m_ringAction            = nullptr;
-    QMenu *m_graticuleMenu           = nullptr;
-    QAction *m_graticuleShowAction   = nullptr;
-    QAction *m_cellGridShowAction    = nullptr;
-    QAction *m_cellLabelsAction      = nullptr;
-    QSpinBox *m_cellGridNsideSpin    = nullptr;
-    QPushButton *m_cellGridColorButton = nullptr;
+    QMenu *m_perspectiveMenu            = nullptr;
+    QAction *m_insideAction             = nullptr;
+    QAction *m_outsideAction            = nullptr;
+    QMenu *m_pixelOrderingMenu          = nullptr;
+    QAction *m_nestedAction             = nullptr;
+    QAction *m_ringAction               = nullptr;
+    QMenu *m_graticuleMenu              = nullptr;
+    QAction *m_graticuleShowAction      = nullptr;
+    QAction *m_cellGridShowAction       = nullptr;
+    QAction *m_cellLabelsAction         = nullptr;
+    QSpinBox *m_cellGridNsideSpin       = nullptr;
+    QPushButton *m_cellGridColorButton  = nullptr;
     QDoubleSpinBox *m_graticuleStepSpin = nullptr;
     QPushButton *m_graticuleColorButton = nullptr;
-    QAction *m_reverseColormapAction = nullptr;
-    QAction *m_scaleLinearAction     = nullptr;
-    QAction *m_scaleLogAction        = nullptr;
-    QAction *m_scaleAsinhAction      = nullptr;
-    QSlider *m_asinhSlider           = nullptr;
-    QMenu *m_masksMenu               = nullptr;
-    QAction *m_viewResetViewAction   = nullptr;
-    QMenu *m_viewZoomMenu            = nullptr;
+    QAction *m_reverseColormapAction    = nullptr;
+    QAction *m_scaleLinearAction        = nullptr;
+    QAction *m_scaleLogAction           = nullptr;
+    QAction *m_scaleAsinhAction         = nullptr;
+    QSlider *m_asinhSlider              = nullptr;
+    QMenu *m_masksMenu                  = nullptr;
+    QAction *m_viewResetViewAction      = nullptr;
+    QMenu *m_viewZoomMenu               = nullptr;
 
     QMenu *m_toolsMenu             = nullptr;
     QMenu *m_toolsAnalysisMenu     = nullptr;
     QAction *m_toolsSettingsAction = nullptr;
 
-    View *m_view                        = nullptr;
-    TabWidget *m_tabWidget              = nullptr;
-    ViewToolBar *m_toolBar              = nullptr;
-    MapOperationDialog *m_operateDialog = nullptr;
-    RotationDialog *m_rotationDialog    = nullptr;
-    UnitsDialog *m_unitsDialog          = nullptr;
-    TransformDialog *m_transformDialog  = nullptr;
-    RandomMapDialog *m_randomDialog     = nullptr;
-    bool m_recenterOnRightClick         = true;
-    bool m_lockRollOnRecenter           = false;
-    DowngradeDialog *m_downgradeDialog  = nullptr;
-    SmoothDialog *m_smoothDialog        = nullptr;
+    View *m_view                             = nullptr;
+    TabWidget *m_tabWidget                   = nullptr;
+    ViewToolBar *m_toolBar                   = nullptr;
+    MapOperationDialog *m_operateDialog      = nullptr;
+    RotationDialog *m_rotationDialog         = nullptr;
+    UnitsDialog *m_unitsDialog               = nullptr;
+    TransformDialog *m_transformDialog       = nullptr;
+    RandomMapDialog *m_randomDialog          = nullptr;
+    bool m_recenterOnRightClick              = true;
+    bool m_lockRollOnRecenter                = false;
+    DowngradeDialog *m_downgradeDialog       = nullptr;
+    SmoothDialog *m_smoothDialog             = nullptr;
     MultipoleFilterDialog *m_multipoleDialog = nullptr;
-    HarmonicDialog *m_harmonicDialog    = nullptr;
-    UsageDialog *m_usageDialog          = nullptr;
-    FileExplorerDock *m_explorerDock    = nullptr;
-    StatisticsDock *m_statsDock         = nullptr;
-    MaskBuilderDock *m_maskDock         = nullptr;
-    PowerSpectrumDock *m_powerDock      = nullptr;
-    StatusBar *m_statusBar              = nullptr;
+    HarmonicDialog *m_harmonicDialog         = nullptr;
+    UsageDialog *m_usageDialog               = nullptr;
+    FileExplorerDock *m_explorerDock         = nullptr;
+    StatisticsDock *m_statsDock              = nullptr;
+    MaskBuilderDock *m_maskDock              = nullptr;
+    PowerSpectrumDock *m_powerDock           = nullptr;
+    StatusBar *m_statusBar                   = nullptr;
 };

@@ -13,25 +13,23 @@ aboutHtml()
     const QString label = QStringLiteral("<td style=\"color: gray; "
                                          "padding-right: 18px; "
                                          "white-space: nowrap;\">%1</td>");
-    auto row = [&label](const QString &name, const QString &value)
+    auto row            = [&label](const QString &name, const QString &value)
     {
         return QStringLiteral("<tr>") + label.arg(name)
-               + QStringLiteral("<td style=\"padding-bottom: 6px;\">")
-               + value + QStringLiteral("</td></tr>");
+               + QStringLiteral("<td style=\"padding-bottom: 6px;\">") + value
+               + QStringLiteral("</td></tr>");
     };
 
-    return QStringLiteral(
-               "<p style=\"font-size: large; margin-bottom: 0;\">"
-               "A viewer for HEALPix maps.</p>"
-               "<p style=\"color: gray; margin-top: 2px;\">Version "
-               PROJECT_VERSION "<br></p>"
-               "<table cellspacing=\"0\" cellpadding=\"0\">")
+    return QStringLiteral("<p style=\"font-size: large; margin-bottom: 0;\">"
+                          "A viewer for HEALPix maps.</p>"
+                          "<p style=\"color: gray; margin-top: "
+                          "2px;\">Version " PROJECT_VERSION "<br></p>"
+                          "<table cellspacing=\"0\" cellpadding=\"0\">")
            + row("Author",
                  "<a href=\"https://dheerajshenoy.github.io\">Dheeraj Vittal "
                  "Shenoy</a>")
-           + row("Source",
-                 "<a href=\"https://github.com/dheerajshenoy/hpvis\">"
-                 "github.com/dheerajshenoy/hpvis</a>")
+           + row("Source", "<a href=\"https://github.com/dheerajshenoy/hpvis\">"
+                           "github.com/dheerajshenoy/hpvis</a>")
            + row("License", "AGPL-3.0")
            + row("Support",
                  "<a href=\"https://ko-fi.com/dheerajshenoy\">Ko-fi</a>"

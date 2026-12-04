@@ -28,13 +28,13 @@ enum class Apodization
 
 struct Options
 {
-    int lmax       = 0;
-    int bandwidth  = 16; // multipoles per bandpower, from l = 2
+    int lmax                = 0;
+    int bandwidth           = 16; // multipoles per bandpower, from l = 2
     Apodization apodization = Apodization::None;
-    double apodizationScale = 1.0; // degrees
-    bool purifyE    = false; // needs an apodized mask
-    bool purifyB    = false;
-    int iterations  = 1;    // refinement rounds of the field transforms
+    double apodizationScale = 1.0;   // degrees
+    bool purifyE            = false; // needs an apodized mask
+    bool purifyB            = false;
+    int iterations          = 1; // refinement rounds of the field transforms
 };
 
 // What the computation needs: RING-ordered maps with UNSEEN / NaN pixels
@@ -67,12 +67,12 @@ struct Result
     // Bandpowers C_b (empty for spectra that were not computed)
     std::vector<double> TT, EE, BB, TE, TB, EB;
 
-    double fsky  = 0.0; // mean of the squared weights (of the T mask)
-    double fskyPol = 0.0; // the same for the polarization mask
-    int lmax     = 0;
-    int bandwidth = 0;
-    bool purifyE = false; // purification that was really applied
-    bool purifyB = false;
+    double fsky            = 0.0; // mean of the squared weights (of the T mask)
+    double fskyPol         = 0.0; // the same for the polarization mask
+    int lmax               = 0;
+    int bandwidth          = 0;
+    bool purifyE           = false; // purification that was really applied
+    bool purifyB           = false;
     // Largest condition number of the binned coupling matrices; large values
     // mean the inversion amplifies noise (mask too small, bands too narrow)
     double conditionNumber = 1.0;

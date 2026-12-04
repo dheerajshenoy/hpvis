@@ -56,21 +56,19 @@ protected:
         for (double y : {0.0, 0.5, 1.0})
         {
             const double py = plot.bottom() - y * plot.height();
-            p.drawText(QRectF(0, py - fm.height() / 2.0, plot.left() - 4,
-                              fm.height()),
-                       Qt::AlignRight | Qt::AlignVCenter,
-                       QString::number(y, 'g', 2));
+            p.drawText(
+                QRectF(0, py - fm.height() / 2.0, plot.left() - 4, fm.height()),
+                Qt::AlignRight | Qt::AlignVCenter, QString::number(y, 'g', 2));
             p.setPen(QPen(pal.color(QPalette::Mid), 1, Qt::DotLine));
             p.drawLine(QPointF(plot.left(), py), QPointF(plot.right(), py));
             p.setPen(pal.color(QPalette::Text));
         }
-        p.drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(),
-                          fm.height()),
-                   Qt::AlignLeft, "0");
-        p.drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(),
-                          fm.height()),
-                   Qt::AlignRight,
-                   QString::number(int(m_window.size()) - 1));
+        p.drawText(
+            QRectF(plot.left(), plot.bottom() + 2, plot.width(), fm.height()),
+            Qt::AlignLeft, "0");
+        p.drawText(
+            QRectF(plot.left(), plot.bottom() + 2, plot.width(), fm.height()),
+            Qt::AlignRight, QString::number(int(m_window.size()) - 1));
         p.drawText(QRectF(plot.left(), plot.bottom() + 2 + fm.height(),
                           plot.width(), fm.height()),
                    Qt::AlignCenter, "multipole l   (window f(l))");
@@ -107,8 +105,7 @@ MultipoleFilterDialog::MultipoleFilterDialog(
 
     auto *form = new QFormLayout();
     m_type     = new QComboBox();
-    m_type->addItems({"Low-pass (keep l ≤ l max)",
-                      "High-pass (keep l ≥ l min)",
+    m_type->addItems({"Low-pass (keep l ≤ l max)", "High-pass (keep l ≥ l min)",
                       "Band-pass (keep l min ≤ l ≤ l max)",
                       "Band-stop (remove l min ≤ l ≤ l max)"});
     form->addRow("Filter:", m_type);
@@ -197,7 +194,10 @@ MultipoleFilterDialog::MultipoleFilterDialog(
     connect(m_title, &QLineEdit::textEdited, this,
             [this](const QString &) { m_title->setProperty("auto", false); });
 
-    auto changed = [this](int) { updateControls(); };
+    auto changed = [this](int)
+    {
+        updateControls();
+    };
     connect(m_type, &QComboBox::currentIndexChanged, this, changed);
     connect(m_taper, &QComboBox::currentIndexChanged, this, changed);
     connect(m_lmin, &QSpinBox::valueChanged, this, changed);
@@ -294,14 +294,13 @@ MultipoleFilterDialog::updateTitle()
 
     if (m_title->text().isEmpty() || m_title->property("auto").toBool())
     {
-        const QString what[] = {QString("l ≤ %1").arg(m_lmaxCut->value()),
-                                QString("l ≥ %1").arg(m_lmin->value()),
-                                QString("%1 ≤ l ≤ %2")
-                                    .arg(m_lmin->value())
-                                    .arg(m_lmaxCut->value()),
-                                QString("without %1 ≤ l ≤ %2")
-                                    .arg(m_lmin->value())
-                                    .arg(m_lmaxCut->value())};
+        const QString what[] = {
+            QString("l ≤ %1").arg(m_lmaxCut->value()),
+            QString("l ≥ %1").arg(m_lmin->value()),
+            QString("%1 ≤ l ≤ %2").arg(m_lmin->value()).arg(m_lmaxCut->value()),
+            QString("without %1 ≤ l ≤ %2")
+                .arg(m_lmin->value())
+                .arg(m_lmaxCut->value())};
         m_title->setText(QString("%1 (%2)")
                              .arg(m_view ? m_view->displayName() : "map")
                              .arg(what[m_type->currentIndex()]));
@@ -309,8 +308,8 @@ MultipoleFilterDialog::updateTitle()
     }
 
     QString hint;
-    const int cut = m_type->currentIndex() == 1 ? m_lmin->value()
-                                                : m_lmaxCut->value();
+    const int cut
+        = m_type->currentIndex() == 1 ? m_lmin->value() : m_lmaxCut->value();
     if (cut > m_lmax->value())
         hint = "The cut is above the analysis l max: the filter has no "
                "effect there.";
@@ -349,12 +348,11 @@ MultipoleFilterDialog::compute()
         *m_view->glWidget()->healpixMap());
     const SkyFrame frame = m_view->glWidget()->mapFrame();
 
-    FilterOptions o
-        = optionsFrom(m_type, m_taper, m_lmin->value(), m_lmaxCut->value(),
-                      m_taperWidth->value());
-    o.iterations   = m_iterations->value();
-    o.analysisLmax = m_lmax->value();
-    o.keepUnseen   = m_keepUnseen->isChecked();
+    FilterOptions o = optionsFrom(m_type, m_taper, m_lmin->value(),
+                                  m_lmaxCut->value(), m_taperWidth->value());
+    o.iterations    = m_iterations->value();
+    o.analysisLmax  = m_lmax->value();
+    o.keepUnseen    = m_keepUnseen->isChecked();
     if (m_polCheck->isEnabled() && m_polCheck->isChecked())
     {
         o.polarization = true;

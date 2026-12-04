@@ -1,7 +1,7 @@
 #pragma once
 
-#include "healpix_map.h"
 #include "OpenMap.hpp"
+#include "healpix_map.h"
 
 #include <QColor>
 #include <QDockWidget>
@@ -44,17 +44,17 @@ struct Spectra
 // How to correct the spectra for the masks applied to the map
 struct MaskCorrection
 {
-    bool enabled     = false;
-    int apodization  = 0;    // 0 none, 1 C1, 2 C2, 3 Smooth
+    bool enabled            = false;
+    int apodization         = 0;   // 0 none, 1 C1, 2 C2, 3 Smooth
     double apodizationScale = 2.0; // degrees
-    int bandwidth    = 16;   // multipoles per bandpower
-    bool purifyE     = false;
-    bool purifyB     = false;
+    int bandwidth           = 16;  // multipoles per bandpower
+    bool purifyE            = false;
+    bool purifyB            = false;
     // Which masks weight the temperature: -1 the enabled masks, i the mask
     // number i of the tab alone
-    int tMask        = -1;
+    int tMask               = -1;
     // The same for Q and U; -2 uses the temperature's weights
-    int polMask      = -2;
+    int polMask             = -2;
 
     bool operator==(const MaskCorrection &) const = default;
 };
@@ -123,9 +123,9 @@ private:
         // The mask correction that was applied (corrected == false: none)
         bool corrected  = false;
         MaskCorrection correction;
-        double fsky     = 0.0;
-        double fskyPol  = 0.0;   // of the polarization mask
-        bool polMasked  = false; // Q and U had a mask of their own
+        double fsky      = 0.0;
+        double fskyPol   = 0.0;   // of the polarization mask
+        bool polMasked   = false; // Q and U had a mask of their own
         double condition = 1.0;
         QStringList notes; // what was ignored or limited
         // Bandpower windows, to bin a theory spectrum the same way
@@ -181,9 +181,9 @@ private:
     QList<External> m_external;
     // The theoretical spectrum shown with Compare > Theory (cached per source)
     const Spectra *theorySpectra();
-    bool m_theoryOn = false;
+    bool m_theoryOn     = false;
     bool m_theoryLoaded = false;
-    QString m_theoryKey;   // what m_theory was loaded from
+    QString m_theoryKey; // what m_theory was loaded from
     QString m_theoryName;
     Spectra m_theory;
     QComboBox *m_modeCombo   = nullptr;
@@ -210,17 +210,17 @@ private:
     QCheckBox *m_purifyECheck   = nullptr;
     QCheckBox *m_purifyBCheck   = nullptr;
     QCheckBox *m_binTheoryCheck = nullptr;
-    QCheckBox *m_pixwinCheck       = nullptr; // divide the spectra by w_l^2
+    QCheckBox *m_pixwinCheck    = nullptr;    // divide the spectra by w_l^2
     QCheckBox *m_pixwinTheoryCheck = nullptr; // multiply the theory by w_l^2
     QCheckBox *m_beamCheck         = nullptr; // divide the spectra by B_l^2
     QCheckBox *m_beamTheoryCheck   = nullptr; // multiply the theory by B_l^2
     QDoubleSpinBox *m_beamFwhm     = nullptr; // Gaussian beam, arcmin
     QPushButton *m_beamFileButton  = nullptr;
-    QString m_beamFile;                       // the beam file ("" = Gaussian)
+    QString m_beamFile; // the beam file ("" = Gaussian)
     std::shared_ptr<const PixelWindow> m_beamLoaded; // its beam, when read
-    QLabel *m_maskHint          = nullptr;
-    QComboBox *m_tMaskCombo     = nullptr; // masks that weight T
-    QComboBox *m_polMaskCombo   = nullptr; // ... and Q, U
+    QLabel *m_maskHint        = nullptr;
+    QComboBox *m_tMaskCombo   = nullptr; // masks that weight T
+    QComboBox *m_polMaskCombo = nullptr; // ... and Q, U
     void fillMaskCombos();
     QLabel *m_infoLabel         = nullptr;
     QComboBox *m_quantityCombo  = nullptr; // what the y axis shows

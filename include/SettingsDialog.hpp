@@ -82,22 +82,22 @@ private:
     QList<ShortcutCommand> m_commands;
     QTableWidget *m_shortcutTable = nullptr;
     QList<QKeySequenceEdit *> m_keyEdits; // same order as m_commands
-    QLabel *m_shortcutNotice      = nullptr;
-    int m_lastEditedShortcut      = -1;
+    QLabel *m_shortcutNotice = nullptr;
+    int m_lastEditedShortcut = -1;
 
     // General
-    QSpinBox *m_recentMaxSpin       = nullptr;
-    QComboBox *m_streamCombo        = nullptr;
-    QComboBox *m_texFormatCombo     = nullptr;
-    QCheckBox *m_rememberDirCheck   = nullptr;
+    QSpinBox *m_recentMaxSpin        = nullptr;
+    QComboBox *m_streamCombo         = nullptr;
+    QComboBox *m_texFormatCombo      = nullptr;
+    QCheckBox *m_rememberDirCheck    = nullptr;
     QCheckBox *m_restoreSessionCheck = nullptr;
-    QCheckBox *m_showToolbarCheck   = nullptr;
-    QCheckBox *m_showStatusBarCheck = nullptr;
+    QCheckBox *m_showToolbarCheck    = nullptr;
+    QCheckBox *m_showStatusBarCheck  = nullptr;
 
     // Appearance (defaults for new maps)
-    QPushButton *m_plotBgButton   = nullptr;
-    QPushButton *m_plotFgButton   = nullptr;
-    QPushButton *m_plotLineButton = nullptr;
+    QPushButton *m_plotBgButton    = nullptr;
+    QPushButton *m_plotFgButton    = nullptr;
+    QPushButton *m_plotLineButton  = nullptr;
     QCheckBox *m_exportColorsCheck = nullptr;
     QColor m_plotBackground;
     QColor m_plotForeground;
@@ -126,13 +126,13 @@ private:
     QComboBox *m_theoryUnitCombo    = nullptr;
     QGroupBox *m_cosmoBox           = nullptr;
     QList<QDoubleSpinBox *> m_cosmoSpin; // in the order of cosmoFields
-    QCheckBox *m_ntConsistency      = nullptr;
-    QCheckBox *m_yheFromBbn         = nullptr;
-    QPushButton *m_cosmoReset       = nullptr;
-    QLabel *m_cosmoStatus           = nullptr;
-    bool m_theoryComputing          = false;
-    QCheckBox *m_hdrCheck           = nullptr;
-    QCheckBox *m_animateCheck       = nullptr;
+    QCheckBox *m_ntConsistency          = nullptr;
+    QCheckBox *m_yheFromBbn             = nullptr;
+    QPushButton *m_cosmoReset           = nullptr;
+    QLabel *m_cosmoStatus               = nullptr;
+    bool m_theoryComputing              = false;
+    QCheckBox *m_hdrCheck               = nullptr;
+    QCheckBox *m_animateCheck           = nullptr;
     QCheckBox *m_animateProjectionCheck = nullptr;
     QColor m_background;
     QColor m_unseen;

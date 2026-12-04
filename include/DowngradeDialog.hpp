@@ -1,9 +1,9 @@
 #pragma once
 
-#include "healpix_map.h"
 #include "MapColumn.hpp"
 #include "Resolution.hpp"
 #include "SkyFrame.hpp"
+#include "healpix_map.h"
 
 #include <QDialog>
 #include <QPointer>

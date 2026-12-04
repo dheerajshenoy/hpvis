@@ -1,7 +1,7 @@
 #pragma once
 
-#include "healpix_map.h"
 #include "TheorySpectrum.hpp"
+#include "healpix_map.h"
 
 #include <QString>
 #include <memory>
@@ -10,10 +10,10 @@
 // (like HEALPix's synfast).
 enum class RandomKind
 {
-    GaussianNoise = 0, // mean + sigma * N(0, 1) in every pixel
-    UniformNoise  = 1, // uniform in [a, b)
-    CmbTemperature = 2, // T from the TT spectrum
-    CmbPolarization = 3 // T, Q and U from TT, EE, BB and TE
+    GaussianNoise   = 0, // mean + sigma * N(0, 1) in every pixel
+    UniformNoise    = 1, // uniform in [a, b)
+    CmbTemperature  = 2, // T from the TT spectrum
+    CmbPolarization = 3  // T, Q and U from TT, EE, BB and TE
 };
 
 struct RandomOptions
@@ -30,7 +30,7 @@ struct RandomOptions
     // CMB: multiply the a_lm by the HEALPix pixel window of the nside (the
     // temperature window for T, the polarization one for E and B), like
     // synfast(pixwin=True)
-    bool pixelWindow = false;
+    bool pixelWindow  = false;
 };
 
 struct RandomResult

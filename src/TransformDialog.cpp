@@ -59,13 +59,13 @@ TransformDialog::TransformDialog(std::function<View *()> currentView,
     m_formula->setWordWrap(true);
     form->addRow("Formula:", m_formula);
 
-    m_mu = makeSpin(-1e30, 1e30, 0.0,
-                    "Centre mu: the value that maps to zero before the "
-                    "transform acts");
-    m_sigma = makeSpin(1e-30, 1e30, 1.0,
-                       "Scale sigma: how far from mu the transform starts to "
-                       "bend (in the units of the map)");
-    m_power = makeSpin(-100.0, 100.0, 2.0, "Exponent p of the power law");
+    m_mu      = makeSpin(-1e30, 1e30, 0.0,
+                         "Centre mu: the value that maps to zero before the "
+                         "transform acts");
+    m_sigma   = makeSpin(1e-30, 1e30, 1.0,
+                         "Scale sigma: how far from mu the transform starts to "
+                         "bend (in the units of the map)");
+    m_power   = makeSpin(-100.0, 100.0, 2.0, "Exponent p of the power law");
     m_fromMap = new QPushButton("Use map mean and std");
     m_fromMap->setToolTip("Set mu to the mean and sigma to the standard "
                           "deviation of the valid pixels");
@@ -202,6 +202,6 @@ TransformDialog::compute()
         }
         emit mapReady(map, title, frame);
     });
-    watcher->setFuture(QtConcurrent::run(
-        [map, kind, p]() { return datatransform::apply(*map, kind, p); }));
+    watcher->setFuture(QtConcurrent::run([map, kind, p]()
+    { return datatransform::apply(*map, kind, p); }));
 }

@@ -1,11 +1,11 @@
 #include "MapOperationDialog.hpp"
 
 #include "FitsInfo.hpp"
-#include "healpix_cxx/error_handling.h"
-#include "healpix_cxx/fitshandle.h"
 #include "MapExpression.hpp"
 #include "NpyReader.hpp"
 #include "View.hpp"
+#include "healpix_cxx/error_handling.h"
+#include "healpix_cxx/fitshandle.h"
 
 #include <QComboBox>
 #include <QDir>

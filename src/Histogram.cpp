@@ -1,10 +1,10 @@
 #include "Histogram.hpp"
-#include "Unseen.hpp"
 
-#include "healpix_cxx/error_handling.h"
-#include "healpix_cxx/fitshandle.h"
 #include "NpyReader.hpp"
 #include "OpenGLWidget.hpp"
+#include "Unseen.hpp"
+#include "healpix_cxx/error_handling.h"
+#include "healpix_cxx/fitshandle.h"
 #include "healpix_cxx/healpix_map_fitsio.h"
 
 #include <QDateTime>

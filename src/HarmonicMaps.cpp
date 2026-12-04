@@ -1,11 +1,11 @@
 #include "HarmonicMaps.hpp"
 
-#include "alm.h"
-#include "alm_healpix_tools.h"
-#include "healpix_cxx/error_handling.h"
 #include "Parallel.hpp"
 #include "Smoothing.hpp"
 #include "Unseen.hpp"
+#include "alm.h"
+#include "alm_healpix_tools.h"
+#include "healpix_cxx/error_handling.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +25,7 @@ harmonicMap(const Healpix_Map<float> &in, const HarmonicOptions &o)
         arr<double> weights(2 * nside);
         weights.fill(1.0);
 
-        long unseen = 0;
+        long unseen     = 0;
         const bool keep = o.keepUnseen;
 
         if (o.op == HarmonicOp::EB)
@@ -66,7 +66,8 @@ harmonicMap(const Healpix_Map<float> &in, const HarmonicOptions &o)
                     factor[size_t(l)] = -double(l) * (l + 1.0);
                 a.ScaleL(factor);
                 alm2map(a, m);
-                r.notes << "Units: map units per steradian (radian^-2). The Laplacian "
+                r.notes << "Units: map units per steradian (radian^-2). The "
+                           "Laplacian "
                            "multiplies small scales by l(l+1), so noise grows "
                            "fast: lower the analysis l max to suppress it.";
             }

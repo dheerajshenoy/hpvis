@@ -1,17 +1,17 @@
 #include "OpenGLWidget.hpp"
-#include "Unseen.hpp"
 
 #include "AppSettings.hpp"
 #include "ColorMapRegistry.hpp"
 #include "FitsInfo.hpp"
-#include "healpix_cxx/error_handling.h"
-#include "healpix_cxx/fitshandle.h"
-#include "healpix_cxx/healpix_map_fitsio.h"
-#include "healpix_map.h"
 #include "NpyReader.hpp"
 #include "Parallel.hpp"
 #include "ProjectionMath.hpp"
 #include "ShaderLoader.hpp"
+#include "Unseen.hpp"
+#include "healpix_cxx/error_handling.h"
+#include "healpix_cxx/fitshandle.h"
+#include "healpix_cxx/healpix_map_fitsio.h"
+#include "healpix_map.h"
 
 #include <QEnterEvent>
 #include <QFile>
@@ -317,7 +317,7 @@ OpenGLWidget::resetColormapRange()
 void
 OpenGLWidget::setColormapPercentiles(double lowPercent, double highPercent)
 {
-    const long total = m_pendingMap.Npix();
+    const long total  = m_pendingMap.Npix();
     const float *data = m_pendingMap.Map().begin();
 
     // Same selection as the statistics: valid pixels that pass the masks
@@ -1113,10 +1113,11 @@ OpenGLWidget::addMasks(const QList<MaskSource> &sources)
                     if (src.label.isEmpty())
                     {
                         if (isNpzPath(file.toStdString()) && src.hdu > 0)
-                            shown += QString(" [array %1").arg(src.hdu)
-                                     + (src.column > 0
-                                            ? QString(", row %1]").arg(src.column)
-                                            : QString("]"));
+                            shown
+                                += QString(" [array %1").arg(src.hdu)
+                                   + (src.column > 0
+                                          ? QString(", row %1]").arg(src.column)
+                                          : QString("]"));
                         else if (src.column > 0)
                             shown += QString(" [column %1]").arg(src.column);
                     }
@@ -1195,9 +1196,7 @@ OpenGLWidget::addMasks(const QList<MaskSource> &sources)
                     for (long i = begin; i < end; ++i)
                     {
                         // NaN / UNSEEN count as masked; weights clamp to [0, 1]
-                        const float v = (isSeen(d[i]))
-                                            ? d[i]
-                                            : 0.0f;
+                        const float v = (isSeen(d[i])) ? d[i] : 0.0f;
                         out[i]        = static_cast<uint8_t>(
                             std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f);
                     }
@@ -1511,7 +1510,7 @@ OpenGLWidget::uploadMaskRegions()
         m_paintDirty.fill(DirtyRect{});
         return;
     }
-    const int ns = int(m_texNside);
+    const int ns   = int(m_texNside);
     const size_t g = size_t(k) / 4;
     const Healpix_Base base(
         int(m_nside), m_pixelOrdering == PixelOrdering::NESTED ? NEST : RING,
@@ -1550,7 +1549,7 @@ OpenGLWidget::uploadMaskRegions()
                             continue;
                         }
                         const std::vector<uint8_t> &d = m_masks[m].data;
-                        int sum = 0;
+                        int sum                       = 0;
                         for (int dy = 0; dy < r; ++dy)
                             for (int dx = 0; dx < r; ++dx)
                                 sum += d[size_t(base.xyf2pix(
@@ -1658,8 +1657,8 @@ OpenGLWidget::uploadMapToGPU(const Healpix_Map<float> &map)
                 QString("nside %1 needs %2 MB of video memory. Lower the "
                         "streaming limit in the settings.")
                     .arg(tex)
-                    .arg(12.0 * tex * tex * texInfo.bytes / 1048576.0, 0,
-                         'f', 0));
+                    .arg(12.0 * tex * tex * texInfo.bytes / 1048576.0, 0, 'f',
+                         0));
             return;
         }
         for (int l = 0; l < m_segLayers; ++l)
@@ -2268,8 +2267,9 @@ OpenGLWidget::centerOn(double lonDeg, double latDeg, bool keepRoll)
     double lon, lat, roll = 0.0;
     if (keepRoll)
         rotationAngles(lon, lat, roll);
-    rotateTo(rotationFromAngles(lonDeg, latDeg, orientationLocked() ? 0.0 : roll),
-             true);
+    rotateTo(
+        rotationFromAngles(lonDeg, latDeg, orientationLocked() ? 0.0 : roll),
+        true);
 }
 
 // Glides the sky point under `pos` to the center of the view, along the great
@@ -2403,10 +2403,9 @@ OpenGLWidget::mousePressEvent(QMouseEvent *e)
 
     // Rotate with the middle button; the globe-like projections rotate with a
     // plain left drag (panning them is pointless)
-    const bool disk = projectionmath::isDisk(m_projection);
-    const bool wantsRotate
-        = e->button() == Qt::MiddleButton
-          || (e->button() == Qt::LeftButton && disk);
+    const bool disk        = projectionmath::isDisk(m_projection);
+    const bool wantsRotate = e->button() == Qt::MiddleButton
+                             || (e->button() == Qt::LeftButton && disk);
     if (wantsRotate)
     {
         m_lastMousePos = e->pos();
@@ -3849,9 +3848,9 @@ OpenGLWidget::ensurePaintLayer()
         return -1;
     if (maskCount() >= kMaxMasks)
     {
-        QMessageBox::warning(this, "Paint",
-                             QString("At most %1 masks can be loaded.")
-                                 .arg(kMaxMasks));
+        QMessageBox::warning(
+            this, "Paint",
+            QString("At most %1 masks can be loaded.").arg(kMaxMasks));
         return -1;
     }
     MaskEntry entry;
@@ -3907,8 +3906,9 @@ OpenGLWidget::pushPaintUndo(PaintUndo &&u)
     size_t total = 0;
     for (const PaintUndo &r : m_paintUndo)
         total += r.bytes();
-    while (m_paintUndo.size() > 1
-           && (m_paintUndo.size() > kMaxPaintUndo || total > kMaxPaintUndoBytes))
+    while (
+        m_paintUndo.size() > 1
+        && (m_paintUndo.size() > kMaxPaintUndo || total > kMaxPaintUndoBytes))
     {
         total -= m_paintUndo.front().bytes();
         m_paintUndo.erase(m_paintUndo.begin());
@@ -4021,7 +4021,7 @@ OpenGLWidget::paintLayerMap() const
     if (k < 0)
         return nullptr;
     const std::vector<uint8_t> &d = m_masks[size_t(k)].data;
-    auto map = std::make_shared<Healpix_Map<float>>(
+    auto map                      = std::make_shared<Healpix_Map<float>>(
         m_pendingMap.Nside(), m_pendingMap.Scheme(), SET_NSIDE);
     for (size_t i = 0; i < d.size(); ++i)
         (*map)[long(i)] = d[i] * (1.0f / 255.0f);
@@ -4046,8 +4046,8 @@ OpenGLWidget::paintBegin(const QPointF &pos, bool unmask)
 void
 OpenGLWidget::paintTo(const QPointF &pos)
 {
-    const QPointF d = pos - m_paintLast;
-    const double len = std::hypot(d.x(), d.y());
+    const QPointF d   = pos - m_paintLast;
+    const double len  = std::hypot(d.x(), d.y());
     const double step = 3.0; // screen pixels
     const int n       = int(len / step);
     for (int i = 1; i <= n; ++i)
@@ -4089,10 +4089,9 @@ OpenGLWidget::paintDab(const QPointF &pos)
             double w = 1.0;
             if (inner < radius)
             {
-                const double ang
-                    = std::acos(std::clamp(dotprod(base.pix2vec(pix), c) /
-                                               std::max(c.Length(), 1e-12),
-                                           -1.0, 1.0));
+                const double ang = std::acos(std::clamp(
+                    dotprod(base.pix2vec(pix), c) / std::max(c.Length(), 1e-12),
+                    -1.0, 1.0));
                 if (ang > inner)
                 {
                     const double t = (ang - inner) / (radius - inner);
@@ -4107,8 +4106,8 @@ OpenGLWidget::paintDab(const QPointF &pos)
             const uint8_t target
                 = m_paintUnmask ? uint8_t(std::lround(255.0 * w))
                                 : uint8_t(std::lround(255.0 * (1.0 - w)));
-            const uint8_t now = m_paintUnmask ? std::max(v, target)
-                                              : std::min(v, target);
+            const uint8_t now
+                = m_paintUnmask ? std::max(v, target) : std::min(v, target);
             if (now == v)
                 continue;
             m_strokeOld.emplace(pix, v); // the value before the stroke
@@ -4116,11 +4115,11 @@ OpenGLWidget::paintDab(const QPointF &pos)
             int fx, fy, face;
             base.pix2xyf(pix, fx, fy, face);
             DirtyRect &dr = m_paintDirty[size_t(face)];
-            dr.x0 = std::min(dr.x0, fx / rr);
-            dr.x1 = std::max(dr.x1, fx / rr);
-            dr.y0 = std::min(dr.y0, fy / rr);
-            dr.y1 = std::max(dr.y1, fy / rr);
-            touched = true;
+            dr.x0         = std::min(dr.x0, fx / rr);
+            dr.x1         = std::max(dr.x1, fx / rr);
+            dr.y0         = std::min(dr.y0, fy / rr);
+            dr.y1         = std::max(dr.y1, fy / rr);
+            touched       = true;
         }
     if (touched)
         m_paintRegionDirty = true;
@@ -4158,12 +4157,13 @@ OpenGLWidget::paintBrushOverlay(QPainter &p)
                               toMap, dir);
     };
     QVector3D a, b;
-    if (!direction(m_cursorPos, a) || !direction(m_cursorPos + QPointF(8, 0), b))
+    if (!direction(m_cursorPos, a)
+        || !direction(m_cursorPos + QPointF(8, 0), b))
         return;
     const double degPerPx
-        = std::acos(std::clamp(double(QVector3D::dotProduct(a.normalized(),
-                                                            b.normalized())),
-                               -1.0, 1.0))
+        = std::acos(std::clamp(
+              double(QVector3D::dotProduct(a.normalized(), b.normalized())),
+              -1.0, 1.0))
           * 180.0 / M_PI / 8.0;
     if (!(degPerPx > 0.0))
         return;

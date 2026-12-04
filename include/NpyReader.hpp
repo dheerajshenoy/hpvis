@@ -3,11 +3,11 @@
 #include "FitsInfo.hpp"
 #include "healpix_cxx/healpix_map.h"
 
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
-#include <stdexcept>
-#include <cctype>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 

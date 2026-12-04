@@ -54,8 +54,7 @@ UsageDialog::loadGuide()
             Section{"Usage", "The usage guide could not be loaded."});
         return;
     }
-    const QStringList lines
-        = QString::fromUtf8(file.readAll()).split('\n');
+    const QStringList lines = QString::fromUtf8(file.readAll()).split('\n');
 
     bool inCode = false; // a "## " inside a code block is not a heading
     Section current{"Introduction", QString()};
@@ -85,8 +84,7 @@ UsageDialog::filterSections(const QString &text)
     for (int i = 0; i < m_sections.size(); ++i)
     {
         const Section &s = m_sections[i];
-        if (!wanted.isEmpty()
-            && !s.title.contains(wanted, Qt::CaseInsensitive)
+        if (!wanted.isEmpty() && !s.title.contains(wanted, Qt::CaseInsensitive)
             && !s.markdown.contains(wanted, Qt::CaseInsensitive))
             continue;
         auto *item = new QListWidgetItem(s.title, m_list);

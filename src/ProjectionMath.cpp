@@ -12,8 +12,8 @@ constexpr double kSqrt2 = 1.41421356237309504880;
 // Werner (Bonne with the pole as standard parallel) is a heart shape; the
 // plane [-1, 1]^2 is its bounding box: half sizes and the vertical center, in
 // the projection's own units (the north pole is at the origin)
-constexpr double kWernerHalfX = 2.021610497074358;
-constexpr double kWernerHalfY = 2.029609241037196;
+constexpr double kWernerHalfX   = 2.021610497074358;
+constexpr double kWernerHalfY   = 2.029609241037196;
 constexpr double kWernerCenterY = -1.111983412552597;
 
 double
@@ -176,14 +176,14 @@ inverse(Projection projection, QVector2D plane, double &colat, double &phi,
         {
             // Plane radius tan(c / 2): the 90 degree circle is the unit
             // circle, every plane point is valid
-            const double r = std::hypot(px, py);
-            const double c = 2.0 * std::atan(r);
+            const double r  = std::hypot(px, py);
+            const double c  = 2.0 * std::atan(r);
             const double ux = r > 1e-9 ? px / r : 0.0;
             const double uy = r > 1e-9 ? py / r : 0.0;
             const double dx = std::cos(c), dy = -std::sin(c) * ux,
                          dz = std::sin(c) * uy;
-            colat = std::atan2(std::hypot(dx, dy), dz);
-            phi   = wrap2Pi(std::atan2(dy, dx));
+            colat           = std::atan2(std::hypot(dx, dy), dz);
+            phi             = wrap2Pi(std::atan2(dy, dx));
             return true;
         }
 
@@ -193,8 +193,8 @@ inverse(Projection projection, QVector2D plane, double &colat, double &phi,
             const double y = py * kSqrt2;
             if ((x * x / 8.0) + (y * y / 2.0) > 1.0)
                 return false;
-            const double z = std::sqrt(
-                std::max(0.0, 1.0 - x * x / 16.0 - y * y / 4.0));
+            const double z
+                = std::sqrt(std::max(0.0, 1.0 - x * x / 16.0 - y * y / 4.0));
             const double lon
                 = 2.0 * std::atan2(z * x, 2.0 * (2.0 * z * z - 1.0));
             colat = M_PI / 2.0 - std::asin(std::clamp(z * y, -1.0, 1.0));
@@ -210,8 +210,8 @@ inverse(Projection projection, QVector2D plane, double &colat, double &phi,
             const double r = std::hypot(px, py);
             if (r > 1.0)
                 return false;
-            const double c = r * M_PI / 2.0;
-            const double s = c > 1e-6 ? std::sin(c) / c : 1.0;
+            const double c      = r * M_PI / 2.0;
+            const double s      = c > 1e-6 ? std::sin(c) / c : 1.0;
             const double sinLat = std::clamp(py * M_PI / 2.0 * s, -1.0, 1.0);
             const double lon
                 = 2.0 * std::atan2(-px * M_PI / 2.0 * s, std::cos(c));
@@ -227,8 +227,8 @@ inverse(Projection projection, QVector2D plane, double &colat, double &phi,
             const double rho = std::hypot(x, y); // colatitude
             if (rho > M_PI)
                 return false;
-            const double e = std::atan2(x, -y);
-            const double s = std::sin(rho);
+            const double e   = std::atan2(x, -y);
+            const double s   = std::sin(rho);
             const double lon = s > 1e-6 ? e * rho / s : 0.0;
             if (std::abs(lon) > M_PI)
                 return false; // outside the heart
@@ -248,8 +248,8 @@ inverse(Projection projection, QVector2D plane, double &colat, double &phi,
             const double uy = r > 1e-9 ? py / r : 0.0;
             const double dx = std::cos(c), dy = -std::sin(c) * ux,
                          dz = std::sin(c) * uy;
-            colat = std::atan2(std::hypot(dx, dy), dz);
-            phi   = wrap2Pi(std::atan2(dy, dx));
+            colat           = std::atan2(std::hypot(dx, dy), dz);
+            phi             = wrap2Pi(std::atan2(dy, dx));
             return true;
         }
     }
@@ -326,8 +326,7 @@ forwardInside(Projection projection, double lat, double lon, QVector2D &plane)
 
         case Projection::LAMBERT_CYLINDRICAL:
         case Projection::GALL_PETERS:
-            plane = QVector2D(float(-wrapPi(lon) / M_PI),
-                              float(std::sin(lat)));
+            plane = QVector2D(float(-wrapPi(lon) / M_PI), float(std::sin(lat)));
             return true;
 
         case Projection::STEREOGRAPHIC:
@@ -343,8 +342,7 @@ forwardInside(Projection projection, double lat, double lon, QVector2D &plane)
         case Projection::HAMMER:
         {
             const double l = wrapPi(lon);
-            const double d
-                = std::sqrt(1.0 + std::cos(lat) * std::cos(l / 2.0));
+            const double d = std::sqrt(1.0 + std::cos(lat) * std::cos(l / 2.0));
             // Hammer's x / (2 sqrt 2) and y / sqrt 2
             plane = QVector2D(float(-std::cos(lat) * std::sin(l / 2.0) / d),
                               float(std::sin(lat) / d));
@@ -354,12 +352,11 @@ forwardInside(Projection projection, double lat, double lon, QVector2D &plane)
         case Projection::AITOFF:
         {
             const double l = wrapPi(lon);
-            const double a
-                = std::acos(std::clamp(std::cos(lat) * std::cos(l / 2.0),
-                                       -1.0, 1.0));
+            const double a = std::acos(
+                std::clamp(std::cos(lat) * std::cos(l / 2.0), -1.0, 1.0));
             const double k = a > 1e-6 ? a / std::sin(a) : 1.0;
             // x / pi and y / (pi / 2)
-            plane = QVector2D(
+            plane          = QVector2D(
                 float(-2.0 * std::cos(lat) * std::sin(l / 2.0) * k / M_PI),
                 float(std::sin(lat) * k / (M_PI / 2.0)));
             return true;

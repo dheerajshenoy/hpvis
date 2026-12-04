@@ -37,11 +37,13 @@ struct Plot
 
 // Draws `plot` into `rect` (device units of the painter). The caller fills
 // the background (plot.background with screenColors, else white).
-void paint(QPainter &p, const QRectF &rect, const Plot &plot);
+void
+paint(QPainter &p, const QRectF &rect, const Plot &plot);
 
 // Writes `plot` to an .svg or .pdf file (by the extension of `path`), with
 // the proportions of the plot as shown. On failure returns false and sets
 // `error`.
-bool writeVector(const QString &path, const Plot &plot, const QSizeF &shown,
-                 QString *error = nullptr);
+bool
+writeVector(const QString &path, const Plot &plot, const QSizeF &shown,
+            QString *error = nullptr);
 } // namespace plotrenderer

@@ -19,7 +19,7 @@ enum class DowngradeMethod
 
 struct DowngradeOptions
 {
-    int nsideOut = 0;
+    int nsideOut           = 0;
     DowngradeMethod method = DowngradeMethod::Pixel;
 
     // Pixel: set a pixel to UNSEEN when any of its sub-pixels is UNSEEN (else
@@ -30,8 +30,8 @@ struct DowngradeOptions
     // l_max of the analysis (<= 3 * nside - 1 of the input), and whether the
     // output pixels that were mostly UNSEEN in the input stay UNSEEN (the
     // transform itself fills them, with the UNSEEN pixels taken as zero)
-    int iterations = 3;
-    int lmaxIn     = 0; // 0 = 3 * nside_in - 1
+    int iterations  = 3;
+    int lmaxIn      = 0; // 0 = 3 * nside_in - 1
     bool keepUnseen = true;
 
     // Harmonic: pixel window functions w_l (index = l), either may be empty

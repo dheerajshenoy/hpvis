@@ -66,14 +66,14 @@ scanFits(fitshandle &file)
                 if (file.nelems(c) != npix)
                     continue;
                 FitsColumn column;
-                column.index = c;
-                column.name  = QString::fromStdString(file.colname(c));
+                column.index          = c;
+                column.name           = QString::fromStdString(file.colname(c));
                 // Check first: a failed get_key() prints an error to stderr
                 const std::string key = "TUNIT" + std::to_string(c);
                 if (file.key_present(key))
-                    column.unit = QString::fromStdString(
-                                      file.get_key<std::string>(key))
-                                      .trimmed();
+                    column.unit
+                        = QString::fromStdString(file.get_key<std::string>(key))
+                              .trimmed();
                 entry.columns.append(column);
             }
         }

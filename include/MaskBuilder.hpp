@@ -1,7 +1,7 @@
 #pragma once
 
-#include "healpix_map.h"
 #include "SkyFrame.hpp"
+#include "healpix_map.h"
 
 #include <QString>
 #include <memory>
@@ -19,9 +19,9 @@ enum class RuleType
 // How a rule joins what the rules above it kept
 enum class Combine
 {
-    And,      // keep only what both keep
-    Or,       // keep what either keeps
-    Subtract  // drop what this rule keeps
+    And,     // keep only what both keep
+    Or,      // keep what either keeps
+    Subtract // drop what this rule keeps
 };
 
 struct Rule
@@ -41,7 +41,8 @@ struct Rule
 
 struct Result
 {
-    std::shared_ptr<Healpix_Map<float>> mask; // weights in [0, 1]; null on error
+    std::shared_ptr<Healpix_Map<float>>
+        mask; // weights in [0, 1]; null on error
     // Sky fractions: sum of w^k over the pixels / Npix, for k = 1, 2, 4
     double fsky = 0.0, fsky2 = 0.0, fsky4 = 0.0;
     QString error;
@@ -50,6 +51,7 @@ struct Result
 // Builds the mask of `map` (its ordering and nside) from the rules, in order.
 // With apodFwhmDeg > 0 the edges get a smooth Gaussian taper of that width.
 // Blocking: run it on a worker thread.
-Result build(const Healpix_Map<float> &map, SkyFrame frame,
-             const std::vector<Rule> &rules, double apodFwhmDeg);
+Result
+build(const Healpix_Map<float> &map, SkyFrame frame,
+      const std::vector<Rule> &rules, double apodFwhmDeg);
 } // namespace maskbuilder

@@ -20,20 +20,18 @@
 // like the other map textures.
 class TileCache : protected QOpenGLExtraFunctions
 {
-  public:
+public:
     static constexpr int kTileSize = 512;
 
     // A tile: face and tile column / row inside the face
-    static int
-    key(int face, int tx, int ty, int tilesPerSide)
+    static int key(int face, int tx, int ty, int tilesPerSide)
     {
         return (face * tilesPerSide + ty) * tilesPerSide + tx;
     }
 
     // True when tiles can be cut for this nside (a power of two above one
     // tile)
-    static bool
-    supports(long nside)
+    static bool supports(long nside)
     {
         return nside > kTileSize && (nside & (nside - 1)) == 0;
     }
@@ -41,17 +39,29 @@ class TileCache : protected QOpenGLExtraFunctions
     TileCache() = default;
     ~TileCache();
 
-    // Needs a current GL context. Tries `capacity` tiles (1 MB each at 32 bits), then
-    // fewer; false when not even a few fit.
-    // lo / hi: the map's value range, for the normalized formats.
+    // Needs a current GL context. Tries `capacity` tiles (1 MB each at 32
+    // bits), then fewer; false when not even a few fit. lo / hi: the map's
+    // value range, for the normalized formats.
     bool create(long nside, int capacity, MapTexFormat format, float lo,
                 float hi);
     void destroy(); // needs a current GL context
 
-    int tilesPerSide() const { return m_tilesPerSide; }
-    int capacity() const { return m_capacity; }
-    unsigned atlas() const { return m_atlas; }
-    unsigned pages() const { return m_pages; }
+    int tilesPerSide() const
+    {
+        return m_tilesPerSide;
+    }
+    int capacity() const
+    {
+        return m_capacity;
+    }
+    unsigned atlas() const
+    {
+        return m_atlas;
+    }
+    unsigned pages() const
+    {
+        return m_pages;
+    }
 
     // Makes the `wanted` tiles (most important first) resident, uploading at
     // most `budget` of them, and evicting the least recently wanted ones.
@@ -60,21 +70,21 @@ class TileCache : protected QOpenGLExtraFunctions
     bool update(const Healpix_Map<float> &map, const std::vector<int> &wanted,
                 int budget);
 
-  private:
+private:
     void upload(const Healpix_Map<float> &map, int key, int slot);
 
-    unsigned m_atlas      = 0;
-    unsigned m_pages      = 0;
-    long m_nside          = 0;
-    int m_tilesPerSide    = 0;
-    int m_capacity        = 0;
-    uint64_t m_frame      = 0;
+    unsigned m_atlas   = 0;
+    unsigned m_pages   = 0;
+    long m_nside       = 0;
+    int m_tilesPerSide = 0;
+    int m_capacity     = 0;
+    uint64_t m_frame   = 0;
     std::vector<int> m_slotKey;        // tile in each slot, -1 = free
     std::vector<uint64_t> m_slotStamp; // frame the slot was last wanted
     std::unordered_map<int, int> m_slotOfKey;
     MapTexFormat m_format = MapTexFormat::Float32;
     float m_lo            = 0.0f;
     float m_hi            = 0.0f;
-    std::vector<float> m_tile;         // upload staging
-    std::vector<uint8_t> m_encoded;    // m_tile in the texture's format
+    std::vector<float> m_tile;      // upload staging
+    std::vector<uint8_t> m_encoded; // m_tile in the texture's format
 };

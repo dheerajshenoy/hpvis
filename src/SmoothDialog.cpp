@@ -12,10 +12,10 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QFutureWatcher>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QGroupBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
@@ -25,8 +25,7 @@
 #include <cmath>
 #include <numbers>
 
-SmoothDialog::SmoothDialog(std::function<View *()> currentView,
-                           QWidget *parent)
+SmoothDialog::SmoothDialog(std::function<View *()> currentView, QWidget *parent)
     : QDialog(parent), m_currentView(std::move(currentView))
 {
     setWindowTitle("Beam Smoothing");
@@ -46,7 +45,7 @@ SmoothDialog::SmoothDialog(std::function<View *()> currentView,
     auto *fwhmRow = new QHBoxLayout();
     fwhmRow->setContentsMargins(24, 0, 0, 0);
     fwhmRow->addWidget(new QLabel("FWHM:"));
-    m_fwhm        = new QDoubleSpinBox();
+    m_fwhm = new QDoubleSpinBox();
     m_fwhm->setDecimals(3);
     m_fwhm->setRange(0.001, 100000.0);
     m_fwhm->setValue(60.0);
@@ -65,7 +64,7 @@ SmoothDialog::SmoothDialog(std::function<View *()> currentView,
     beamLay->addWidget(m_customRadio);
     auto *fileRow = new QHBoxLayout();
     fileRow->setContentsMargins(24, 0, 0, 0);
-    m_beamFile   = new QLineEdit();
+    m_beamFile = new QLineEdit();
     m_beamFile->setPlaceholderText("FITS, .npy or text: b_l from l = 0");
     m_beamBrowse = new QPushButton("Browse...");
     fileRow->addWidget(m_beamFile, 1);
@@ -156,9 +155,9 @@ SmoothDialog::SmoothDialog(std::function<View *()> currentView,
 double
 SmoothDialog::fwhmRadians() const
 {
-    static const double perUnit[] = {std::numbers::pi / (180.0 * 60.0),
-                                     std::numbers::pi / 180.0,
-                                     std::numbers::pi / (180.0 * 3600.0)};
+    static const double perUnit[]
+        = {std::numbers::pi / (180.0 * 60.0), std::numbers::pi / 180.0,
+           std::numbers::pi / (180.0 * 3600.0)};
     return m_fwhm->value() * perUnit[m_unit->currentIndex()];
 }
 
@@ -220,11 +219,11 @@ SmoothDialog::updateTitle()
 
     if (m_title->text().isEmpty() || m_title->property("auto").toBool())
     {
-        const QString beam
-            = m_gaussRadio->isChecked()
-                  ? QString("%1 %2").arg(m_fwhm->value()).arg(
-                      m_unit->currentText())
-                  : QFileInfo(m_beamFile->text()).fileName();
+        const QString beam = m_gaussRadio->isChecked()
+                                 ? QString("%1 %2")
+                                       .arg(m_fwhm->value())
+                                       .arg(m_unit->currentText())
+                                 : QFileInfo(m_beamFile->text()).fileName();
         m_title->setText(QString("%1 (%2 beam)")
                              .arg(m_view ? m_view->displayName() : "map")
                              .arg(beam.isEmpty() ? "custom" : beam));
@@ -233,7 +232,8 @@ SmoothDialog::updateTitle()
 
     // The beam is mostly gone above l ~ 1 / sigma; warn when it's narrower
     // than the pixels, where smoothing does very little
-    const double pixel = std::sqrt(4.0 * std::numbers::pi / (12.0 * m_nside * m_nside));
+    const double pixel
+        = std::sqrt(4.0 * std::numbers::pi / (12.0 * m_nside * m_nside));
     QString hint;
     if (m_gaussRadio->isChecked() && fwhmRadians() < pixel)
         hint = "The beam is narrower than a pixel: the map will hardly "

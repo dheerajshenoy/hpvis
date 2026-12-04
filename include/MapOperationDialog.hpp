@@ -1,9 +1,9 @@
 #pragma once
 
 #include "FitsInfo.hpp"
-#include "healpix_map.h"
 #include "MapOperation.hpp"
 #include "OpenMap.hpp"
+#include "healpix_map.h"
 
 #include <QDialog>
 #include <QPointer>

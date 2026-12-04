@@ -13,9 +13,9 @@ struct SmoothOptions
     // Custom beam window b_l (index = l, from l = 0); when not empty it is used
     // instead of the Gaussian. Applied to T, E and B alike.
     std::vector<double> beam;
-    int iterations  = 3;    // refinements of the map2alm quadrature
-    int lmax        = 0;    // 0 = 3 * nside - 1
-    bool keepUnseen = true; // UNSEEN input pixels stay UNSEEN
+    int iterations    = 3;    // refinements of the map2alm quadrature
+    int lmax          = 0;    // 0 = 3 * nside - 1
+    bool keepUnseen   = true; // UNSEEN input pixels stay UNSEEN
     // Smooth Q and U as well (spin-2 transform of T, Q, U together). The
     // input is then read from `path` / `hdu`.
     bool polarization = false;

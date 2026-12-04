@@ -5,16 +5,15 @@
 #include "MapCamera.hpp"
 #include "MaskSource.hpp"
 #include "PixelOrdering.hpp"
-#include <climits>
-#include <QKeySequence>
 #include "Projection.hpp"
 #include "SkyFrame.hpp"
 #include "TileCache.hpp"
 
 #include <QElapsedTimer>
 #include <QFutureWatcher>
-#include <QKeyEvent>
 #include <QImage>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QOpenGLBuffer>
 #include <QOpenGLExtraFunctions>
 #include <QOpenGLShaderProgram>
@@ -24,6 +23,7 @@
 #include <QTimer>
 #include <array>
 #include <atomic>
+#include <climits>
 #include <cstdint>
 #include <functional>
 #include <healpix_map.h>
@@ -224,7 +224,8 @@ public:
     // inside, and kept by the enabled masks when withMasks). It owns copies
     // of what it needs, so it can run on any thread later. Empty when there
     // is no region.
-    std::function<std::vector<uint8_t>()> regionKeepBuilder(bool withMasks) const;
+    std::function<std::vector<uint8_t>()>
+    regionKeepBuilder(bool withMasks) const;
 
     double mapAverage() const
     {
@@ -359,10 +360,22 @@ public:
     void setCellGridColor(const QColor &color);
     // Number each pixel of the grid (in the map's pixel ordering)
     void setCellLabelsEnabled(bool enabled);
-    bool cellLabelsEnabled() const { return m_cellLabelsEnabled; }
-    bool cellGridEnabled() const { return m_cellGridEnabled; }
-    int cellGridNside() const { return m_cellGridNside; }
-    QColor cellGridColor() const { return m_cellGridColor; }
+    bool cellLabelsEnabled() const
+    {
+        return m_cellLabelsEnabled;
+    }
+    bool cellGridEnabled() const
+    {
+        return m_cellGridEnabled;
+    }
+    int cellGridNside() const
+    {
+        return m_cellGridNside;
+    }
+    QColor cellGridColor() const
+    {
+        return m_cellGridColor;
+    }
     void setGlobeShadow(bool enabled);
 
     // The frame the map is stored in (FITS COORDSYS)
@@ -479,7 +492,10 @@ signals:
 
 private:
     QVector2D toNdc(const QPointF &pos) const;
-    QVector2D viewScale() const { return viewScale(m_projection); }
+    QVector2D viewScale() const
+    {
+        return viewScale(m_projection);
+    }
     QVector2D viewScale(Projection projection) const;
     // 0..1 progress of the fade from the previous projection, or 1 when not
     // animating (also ends the animation once it is over)
@@ -551,13 +567,13 @@ private:
     void processSelectionRegion();
 
 private:
-    PixelOrdering m_pixelOrdering = PixelOrdering::RING;
+    PixelOrdering m_pixelOrdering  = PixelOrdering::RING;
     PixelOrdering m_loadedOrdering = PixelOrdering::RING; // of the file
-    Colormap m_colormap           = Colormap::VIRIDIS;
-    unsigned int m_lutTexture     = 0; // custom colormaps, one row each
-    int m_lutRows                 = 1;
-    bool m_lutDirty               = true;
-    int m_lutVersion              = 0;
+    Colormap m_colormap            = Colormap::VIRIDIS;
+    unsigned int m_lutTexture      = 0; // custom colormaps, one row each
+    int m_lutRows                  = 1;
+    bool m_lutDirty                = true;
+    int m_lutVersion               = 0;
     unsigned int m_colorbarTexture = 0;
     QVector<double> m_colorbarKey; // what the texture was last built from
     ColormapScale m_colormapScale = ColormapScale::LINEAR;
@@ -570,34 +586,34 @@ private:
     // Streaming (nside above m_streamNside): the textures hold a coarse map of
     // m_texNside = nside >> m_levelShift and the tile cache the visible part
     // of the full-resolution map. Without it m_texNside == nside.
-    int m_streamNside   = 4096;
+    int m_streamNside             = 4096;
     // Texel type of the map textures, and the value range the normalized
     // formats span (set when the map is uploaded)
-    MapTexFormat m_mapTexFormat = MapTexFormat::Float32;
-    float m_texLo               = 0.0f;
-    float m_texHi               = 0.0f;
-    long m_texNside     = 0;
-    int m_levelShift    = 0;
-    bool m_streaming    = false;
-    bool m_needsReupload = false; // m_streamNside changed
+    MapTexFormat m_mapTexFormat   = MapTexFormat::Float32;
+    float m_texLo                 = 0.0f;
+    float m_texHi                 = 0.0f;
+    long m_texNside               = 0;
+    int m_levelShift              = 0;
+    bool m_streaming              = false;
+    bool m_needsReupload          = false; // m_streamNside changed
     std::unique_ptr<TileCache> m_tiles;
     static constexpr int kMaxSegments = 3;
     static constexpr int kLutUnit     = 3 + 4 * kMaxSegments; // 15
     std::array<GLuint, kMaxSegments> m_mapTextures{};
-    int m_segLayers = 12;
-    float m_vmin                  = 0.0f;
-    float m_vmax                  = 1.0f;
-    float m_dataMin               = 0.0f;
-    float m_dataMax               = 1.0f;
-    bool m_hasPendingMap          = false;
-    double m_mapAverage           = 0.0;
-    double m_mapRms               = 0.0;
-    double m_mapStd               = 0.0;
-    float m_mapMin                = 0.0f;
-    float m_mapMax                = 1.0f;
-    bool m_invertColormap         = false;
-    QColor m_bgColor              = QColor(10, 10, 15);
-    QColor m_unseenColor          = QColor(0, 0, 0);
+    int m_segLayers       = 12;
+    float m_vmin          = 0.0f;
+    float m_vmax          = 1.0f;
+    float m_dataMin       = 0.0f;
+    float m_dataMax       = 1.0f;
+    bool m_hasPendingMap  = false;
+    double m_mapAverage   = 0.0;
+    double m_mapRms       = 0.0;
+    double m_mapStd       = 0.0;
+    float m_mapMin        = 0.0f;
+    float m_mapMax        = 1.0f;
+    bool m_invertColormap = false;
+    QColor m_bgColor      = QColor(10, 10, 15);
+    QColor m_unseenColor  = QColor(0, 0, 0);
     Healpix_Map<float> m_pendingMap;
     QOpenGLVertexArrayObject m_vao;
     QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer}; // VBO wrapper
@@ -631,10 +647,10 @@ private:
     PaintUndo applyPaintUndo(const PaintUndo &u);
     void paintBrushOverlay(QPainter &p);
     void clearPaintHistory();
-    bool m_paintMode   = false;
-    bool m_painting    = false; // a stroke is in progress
-    bool m_paintUnmask = false; // the stroke unmasks
-    PaintTool m_paintTool = PaintTool::Mask;
+    bool m_paintMode       = false;
+    bool m_painting        = false; // a stroke is in progress
+    bool m_paintUnmask     = false; // the stroke unmasks
+    PaintTool m_paintTool  = PaintTool::Mask;
     double m_paintRadius   = 3.0; // degrees
     double m_paintHardness = 0.5;
     QPointF m_paintLast;
@@ -656,19 +672,20 @@ private:
     bool m_selectingStats    = false; // the rubber-band is for statistics
     RegionShape m_statsShape = RegionShape::Rectangle; // the armed shape
     RegionShape m_dragShape  = RegionShape::Rectangle; // of the current drag
-    QVector<QPointF> m_polyPoints; // corners placed so far
+    QVector<QPointF> m_polyPoints;                     // corners placed so far
 
     struct StatsRegion
     {
-        bool active = false;
+        bool active           = false;
         Projection projection = Projection::MOLLWEIDE;
         bool outside          = false;
         // Map-frame direction -> the view frame it was drawn in (row-major)
-        double toView[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        double toView[9]      = {1, 0, 0, 0, 1, 0, 0, 0, 1};
         QVector2D lo, hi; // bounds on the projection plane
         RegionShape shape = RegionShape::Rectangle;
         QVector<QVector2D> poly; // polygon corners on the plane
-        double lineA[3] = {1, 0, 0}, lineB[3] = {1, 0, 0}; // line ends, map frame
+        double lineA[3] = {1, 0, 0},
+               lineB[3] = {1, 0, 0}; // line ends, map frame
     };
     StatsRegion m_statsRegion;
     RegionStats m_regionStats;
@@ -677,10 +694,10 @@ private:
     // request cancels the running one and starts when it has stopped
     QFutureWatcher<RegionStats> *m_regionWatcher = nullptr;
     std::shared_ptr<std::atomic<bool>> m_regionCancel;
-    bool m_regionRunning = false;
-    bool m_regionPending = false;
-    bool m_regionBusy    = false;
-    int m_regionRevision = 0;
+    bool m_regionRunning              = false;
+    bool m_regionPending              = false;
+    bool m_regionBusy                 = false;
+    int m_regionRevision              = 0;
     // Pixel ordering changes: the masks are re-indexed on a worker thread; a
     // newer request makes the older result obsolete
     int m_orderingJob                 = 0;
@@ -695,16 +712,19 @@ private:
     std::vector<MaskEntry> m_masks;
     static constexpr int kMaxMasks = 16; // 4 textures x 4 channels
     std::array<GLuint, 4 * kMaxSegments> m_maskTextures{}; // [set * 3 + seg]
-    bool m_maskDirty               = false; // mask textures need re-uploading
+    bool m_maskDirty = false; // mask textures need re-uploading
     // Texel rectangles (per face, inclusive) the brush changed since the last
     // upload; cheaper than re-uploading every mask while a stroke is going
     struct DirtyRect
     {
         int x0 = INT_MAX, y0 = INT_MAX, x1 = -1, y1 = -1;
-        bool empty() const { return x1 < 0; }
+        bool empty() const
+        {
+            return x1 < 0;
+        }
     };
     std::array<DirtyRect, 12> m_paintDirty{};
-    bool m_paintRegionDirty = false;
+    bool m_paintRegionDirty        = false;
     bool m_colorBarVisible         = true;
     int m_maskMode                 = 0;
     float m_maskOpacity            = 0.8f;
@@ -728,13 +748,13 @@ private:
     Projection m_prevProjection         = Projection::MOLLWEIDE;
     bool m_projectionFading             = false;
     QElapsedTimer m_projectionClock;
-    bool m_isRotating                   = false;
+    bool m_isRotating = false;
     QVector3D m_rotateGrab;      // view-frame direction grabbed at drag start
     QQuaternion m_rotation;      // current rotation quaternion for 3D view
     QQuaternion m_rotationStart; // rotation at the start of a drag
     // Dragging outside the globe's disc twists it about the view axis
     bool m_dragOutside = false;
-    QQuaternion m_outsideBase; // rotation when the cursor left the disc
+    QQuaternion m_outsideBase;   // rotation when the cursor left the disc
     float m_outsideLast  = 0.0f; // cursor angle at the last move
     float m_outsideTotal = 0.0f; // swept since leaving (rad, unwrapped)
 
@@ -747,11 +767,11 @@ private:
         Spin,
         Glide
     };
-    bool m_animateGlobe   = true;
+    bool m_animateGlobe         = true;
     bool m_recenterOnRightClick = true;
     bool m_lockRollOnRecenter   = false;
-    bool m_animateProjection = true;
-    GlobeAnim m_globeAnim = GlobeAnim::None;
+    bool m_animateProjection    = true;
+    GlobeAnim m_globeAnim       = GlobeAnim::None;
     QTimer m_globeTimer;
     QElapsedTimer m_globeClock; // frame time while animating
     QElapsedTimer m_dragClock;  // time between drag moves

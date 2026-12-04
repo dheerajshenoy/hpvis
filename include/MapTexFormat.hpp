@@ -33,14 +33,14 @@ mapTexInfo(MapTexFormat f)
 {
     switch (f)
     {
-    case MapTexFormat::Float16:
-        return {GL_R16F, GL_RED, GL_HALF_FLOAT, 2};
-    case MapTexFormat::Norm16:
-        return {GL_R16, GL_RED, GL_UNSIGNED_SHORT, 2};
-    case MapTexFormat::Norm8:
-        return {GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1};
-    default:
-        return {GL_R32F, GL_RED, GL_FLOAT, 4};
+        case MapTexFormat::Float16:
+            return {GL_R16F, GL_RED, GL_HALF_FLOAT, 2};
+        case MapTexFormat::Norm16:
+            return {GL_R16, GL_RED, GL_UNSIGNED_SHORT, 2};
+        case MapTexFormat::Norm8:
+            return {GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1};
+        default:
+            return {GL_R32F, GL_RED, GL_FLOAT, 4};
     }
 }
 
@@ -48,7 +48,9 @@ mapTexInfo(MapTexFormat f)
 inline int
 mapTexLevels(MapTexFormat f)
 {
-    return f == MapTexFormat::Norm16 ? 65535 : f == MapTexFormat::Norm8 ? 255 : 0;
+    return f == MapTexFormat::Norm16  ? 65535
+           : f == MapTexFormat::Norm8 ? 255
+                                      : 0;
 }
 
 inline bool
@@ -73,8 +75,8 @@ encodeMapTexels(const float *src, size_t n, MapTexFormat f, float lo, float hi,
     {
         auto *dst = reinterpret_cast<qfloat16 *>(out.data());
         for (size_t i = 0; i < n; ++i)
-            dst[i] = isSeen(src[i]) ? qfloat16(src[i])
-                                    : qfloat16(std::nanf(""));
+            dst[i]
+                = isSeen(src[i]) ? qfloat16(src[i]) : qfloat16(std::nanf(""));
         return;
     }
     const int levels  = mapTexLevels(f);
@@ -84,8 +86,9 @@ encodeMapTexels(const float *src, size_t n, MapTexFormat f, float lo, float hi,
     {
         int code = 0;
         if (isSeen(src[i]))
-            code = 1 + int(std::clamp((src[i] - lo) * scale + 0.5f, 0.0f,
-                                      float(levels - 2)));
+            code = 1
+                   + int(std::clamp((src[i] - lo) * scale + 0.5f, 0.0f,
+                                    float(levels - 2)));
         if (f == MapTexFormat::Norm16)
         {
             const uint16_t c = uint16_t(code);

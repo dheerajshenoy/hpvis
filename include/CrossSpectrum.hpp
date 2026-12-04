@@ -8,8 +8,8 @@
 struct CrossSpectrumResult
 {
     std::vector<double> cl; // C_l of the cross spectrum, l = 0 .. lmax
-    double fsky   = 1.0;    // mean of the squared weights
-    long unseen   = 0;      // pixels left out (UNSEEN / NaN in either map)
+    double fsky = 1.0;      // mean of the squared weights
+    long unseen = 0;        // pixels left out (UNSEEN / NaN in either map)
     QString error;          // empty on success
 };
 

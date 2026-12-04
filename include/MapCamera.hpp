@@ -29,7 +29,8 @@ struct MapCamera
     }
 
     // Clamp zoom levels to prevent inverse flipping or infinite scaling
-    void adjustZoom(float factor, float minZoom = kMinZoom, float maxZoom = kMaxZoom)
+    void adjustZoom(float factor, float minZoom = kMinZoom,
+                    float maxZoom = kMaxZoom)
     {
         zoom = std::clamp(zoom * factor, minZoom, maxZoom);
         if (zoom <= minZoom)

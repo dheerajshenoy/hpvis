@@ -1,11 +1,11 @@
 #include "Smoothing.hpp"
-#include "Unseen.hpp"
-#include "Parallel.hpp"
 
+#include "FitsInfo.hpp"
+#include "Parallel.hpp"
+#include "Unseen.hpp"
 #include "alm.h"
 #include "alm_healpix_tools.h"
 #include "alm_powspec_tools.h"
-#include "FitsInfo.hpp"
 #include "healpix_cxx/error_handling.h"
 #include "healpix_cxx/fitshandle.h"
 #include "healpix_cxx/healpix_map_fitsio.h"
@@ -18,9 +18,7 @@ Healpix_Map<double>
 toDouble(const Healpix_Map<float> &in, long &unseen)
 {
     Healpix_Map<double> m(in.Nside(), in.Scheme(), SET_NSIDE);
-    unseen += parallel::reduceRange<long>(
-        in.Npix(),
-        [&](long begin, long end)
+    unseen += parallel::reduceRange<long>(in.Npix(), [&](long begin, long end)
     {
         long bad = 0;
         for (long i = begin; i < end; ++i)
@@ -145,8 +143,7 @@ smoothMap(const Healpix_Map<float> &in, const SmoothOptions &o)
     try
     {
         const int nside = in.Nside();
-        int lmax
-            = o.lmax > 0 ? std::min(o.lmax, 3 * nside - 1) : 3 * nside - 1;
+        int lmax = o.lmax > 0 ? std::min(o.lmax, 3 * nside - 1) : 3 * nside - 1;
         if (!o.beam.empty() && int(o.beam.size()) <= lmax)
         {
             lmax = int(o.beam.size()) - 1;
@@ -185,8 +182,8 @@ smoothMap(const Healpix_Map<float> &in, const SmoothOptions &o)
             Healpix_Map<double> mT = toDouble(*src[0], unseen),
                                 mQ = toDouble(*src[1], unseen),
                                 mU = toDouble(*src[2], unseen);
-            map2alm_pol_iter(mT, mQ, mU, aT, aE, aB,
-                             std::max(0, o.iterations), weights);
+            map2alm_pol_iter(mT, mQ, mU, aT, aE, aB, std::max(0, o.iterations),
+                             weights);
             if (o.beam.empty())
                 smoothWithGauss(aT, aE, aB, o.fwhmRad);
             else

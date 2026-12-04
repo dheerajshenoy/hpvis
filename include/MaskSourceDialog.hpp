@@ -31,8 +31,8 @@ private:
     void browse();
     void updateButton();
 
-    QTreeWidget *m_tree   = nullptr;
-    QLabel *m_message     = nullptr;
+    QTreeWidget *m_tree     = nullptr;
+    QLabel *m_message       = nullptr;
     QPushButton *m_okButton = nullptr;
     QList<MaskSource> m_sources; // by the item's data
     QStringList m_files;         // already in the tree

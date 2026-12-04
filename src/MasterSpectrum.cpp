@@ -1,10 +1,10 @@
 #include "MasterSpectrum.hpp"
 
+#include "Parallel.hpp"
 #include "healpix_cxx/alm.h"
 #include "healpix_cxx/alm_healpix_tools.h"
 #include "healpix_cxx/arr.h"
 #include "healpix_cxx/xcomplex.h"
-#include "Parallel.hpp"
 
 #include <QtConcurrent>
 #include <algorithm>
@@ -322,9 +322,9 @@ decoupleGroup(const std::vector<Block> &blocks, int ncls, const Bands &bands,
               int lmax, const std::vector<std::vector<double>> &pseudo,
               Windows &windows, double &condition)
 {
-    const long nb = bands.count;
-    const long n  = nb * ncls;
-    const long m  = long(lmax + 1) * ncls;
+    const long nb  = bands.count;
+    const long n   = nb * ncls;
+    const long m   = long(lmax + 1) * ncls;
     const double w = 1.0 / bands.width;
 
     // Output band b1 couples to input multipole l2 through the mean of the
@@ -423,7 +423,7 @@ struct Coefficients
         if (c)
             nmt_master_calculator_free(c);
     }
-    Coefficients(const Coefficients &) = delete;
+    Coefficients(const Coefficients &)            = delete;
     Coefficients &operator=(const Coefficients &) = delete;
 };
 
@@ -448,14 +448,14 @@ stageCount(const Options &o, bool polarized, bool separatePol)
 {
     const bool apodize = o.apodization != Apodization::None;
     const bool pure    = polarized && (o.purifyE || o.purifyB);
-    return (apodize ? 1 : 0)    // apodization
-           + 1                  // transform of the mask
+    return (apodize ? 1 : 0)                    // apodization
+           + 1                                  // transform of the mask
            + (polarized && separatePol ? 1 : 0) // ... and of the pol. mask
-           + 1                  // T
-           + (polarized ? 1 : 0)  // Q, U
-           + (pure ? 2 : 0)     // purification
-           + 1                  // TT group
-           + (polarized ? 2 : 0); // TE and EE groups
+           + 1                                  // T
+           + (polarized ? 1 : 0)                // Q, U
+           + (pure ? 2 : 0)                     // purification
+           + 1                                  // TT group
+           + (polarized ? 2 : 0);               // TE and EE groups
 }
 
 Result
@@ -464,7 +464,7 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
     const int lmax = options.lmax;
     if (lmax < 4)
         throw std::runtime_error("lmax is too small");
-    const bool pol = input.polarized;
+    const bool pol   = input.polarized;
     const bool pureE = pol && options.purifyE;
     const bool pureB = pol && options.purifyB;
     const bool pure  = pureE || pureB;
@@ -489,14 +489,13 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
     if (options.apodization != Apodization::None)
     {
         hooks.stage(sepPol ? "Apodizing the masks" : "Apodizing the mask");
-        checkApodization(npix, options.apodization,
-                         options.apodizationScale);
+        checkApodization(npix, options.apodization, options.apodizationScale);
         char type[8];
         std::strcpy(type, options.apodization == Apodization::C1   ? "C1"
                           : options.apodization == Apodization::C2 ? "C2"
                                                                    : "Smooth");
-        auto apodize = [&](const Healpix_Map<double> &in,
-                           Healpix_Map<double> &out)
+        auto apodize
+            = [&](const Healpix_Map<double> &in, Healpix_Map<double> &out)
         {
             out = Healpix_Map<double>(nside, RING, SET_NSIDE);
             nmt_apodize_mask(nside, const_cast<double *>(in.Map().begin()),
@@ -534,15 +533,14 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
         throw std::runtime_error("The mask removes the whole sky");
     result.fskyPol = sepPol ? skyFraction(wP) : result.fsky;
     if (pol && result.fskyPol <= 0.0)
-        throw std::runtime_error(
-            "The polarization mask removes the whole sky");
+        throw std::runtime_error("The polarization mask removes the whole sky");
 
     // --- The masks' own spectra ---
     // TT couples through the spectrum of the T mask, EE and BB through that
     // of the polarization mask and TE through their cross-spectrum
     hooks.stage("Transform of the mask");
-    AlmD maskAlm(lmax, lmax);   // of the T mask
-    AlmD maskAlmP(lmax, lmax);  // of the polarization mask
+    AlmD maskAlm(lmax, lmax);  // of the T mask
+    AlmD maskAlmP(lmax, lmax); // of the polarization mask
     auto pcl = [&](const AlmD &a, const AlmD &b)
     {
         std::vector<double> c = alm2cl(a, b, lmax);
@@ -558,17 +556,15 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
         scalarToAlm(wP, maskAlmP, kMaskIterations);
         hooks.done();
     }
-    const AlmD &polAlm = sepPol ? maskAlmP : maskAlm;
+    const AlmD &polAlm            = sepPol ? maskAlmP : maskAlm;
     std::vector<double> pclMask   = pcl(maskAlm, maskAlm);
-    std::vector<double> pclMaskTP = sepPol ? pcl(maskAlm, maskAlmP)
-                                                 : pclMask;
-    std::vector<double> pclMaskPP = sepPol ? pcl(maskAlmP, maskAlmP)
-                                                 : pclMask;
+    std::vector<double> pclMaskTP = sepPol ? pcl(maskAlm, maskAlmP) : pclMask;
+    std::vector<double> pclMaskPP = sepPol ? pcl(maskAlmP, maskAlmP) : pclMask;
 
     // --- The weighted fields ---
     // map * w in a single pass (no copy of the input first)
-    auto weighted = [&](const Healpix_Map<double> &map,
-                        const Healpix_Map<double> &w)
+    auto weighted
+        = [&](const Healpix_Map<double> &map, const Healpix_Map<double> &w)
     {
         Healpix_Map<double> out(map.Nside(), map.Scheme(), SET_NSIDE);
         parallel::forRange(npix, [&](long b, long e)
@@ -609,9 +605,8 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
         hooks.stage("Coupling matrix (TT)");
         const std::vector<double> clTT = alm2cl(aT, aT, lmax);
         Coefficients coeffs(lmax, pclMask, 0, 0, false);
-        std::vector<Block> blocks
-            = {{0, 0, 1.0, coeffs.c->xi_00[0]}};
-        double cond = 1.0;
+        std::vector<Block> blocks = {{0, 0, 1.0, coeffs.c->xi_00[0]}};
+        double cond               = 1.0;
         const auto x = decoupleGroup(blocks, 1, bands, lmax, {clTT},
                                      result.windowsTT, cond);
         worst        = std::max(worst, cond);
@@ -628,14 +623,13 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
             Coefficients coeffs(lmax, pclMaskTP, 0, 2, pure);
             // With purification the sets are indexed by the number of
             // purified fields: the second field is the polarization
-            const int e = pureE ? 1 : 0;
-            const int b = pureB ? 1 : 0;
-            std::vector<Block> blocks
-                = {{0, 0, 1.0, coeffs.c->xi_0s[0][e]},
-                   {1, 1, 1.0, coeffs.c->xi_0s[0][b]}};
-            double cond = 1.0;
-            const auto x = decoupleGroup(blocks, 2, bands, lmax,
-                                         {clTE, clTB}, result.windowsTE, cond);
+            const int e               = pureE ? 1 : 0;
+            const int b               = pureB ? 1 : 0;
+            std::vector<Block> blocks = {{0, 0, 1.0, coeffs.c->xi_0s[0][e]},
+                                         {1, 1, 1.0, coeffs.c->xi_0s[0][b]}};
+            double cond               = 1.0;
+            const auto x = decoupleGroup(blocks, 2, bands, lmax, {clTE, clTB},
+                                         result.windowsTE, cond);
             worst        = std::max(worst, cond);
             for (int i = 0; i < bands.count; ++i)
             {
@@ -650,23 +644,22 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
             const std::vector<double> clEB = alm2cl(aE, aB, lmax);
             const std::vector<double> clBB = alm2cl(aB, aB, lmax);
             Coefficients coeffs(lmax, pclMaskPP, 2, 2, pure);
-            const int e = pureE ? 1 : 0;
-            const int b = pureB ? 1 : 0;
-            const auto pp = coeffs.c->xi_pp[0];
-            const auto mm = coeffs.c->xi_mm[0];
+            const int e               = pureE ? 1 : 0;
+            const int b               = pureB ? 1 : 0;
+            const auto pp             = coeffs.c->xi_pp[0];
+            const auto mm             = coeffs.c->xi_mm[0];
             std::vector<Block> blocks = {
-                {0, 0, 1.0, pp[2 * e]},     {1, 1, 1.0, pp[e + b]},
-                {2, 2, 1.0, pp[e + b]},     {3, 3, 1.0, pp[2 * b]},
-                {0, 3, 1.0, mm[2 * e]},     {1, 2, -1.0, mm[e + b]},
-                {2, 1, -1.0, mm[e + b]},    {3, 0, 1.0, mm[2 * b]},
+                {0, 0, 1.0, pp[2 * e]},  {1, 1, 1.0, pp[e + b]},
+                {2, 2, 1.0, pp[e + b]},  {3, 3, 1.0, pp[2 * b]},
+                {0, 3, 1.0, mm[2 * e]},  {1, 2, -1.0, mm[e + b]},
+                {2, 1, -1.0, mm[e + b]}, {3, 0, 1.0, mm[2 * b]},
             };
-            double cond = 1.0;
+            double cond  = 1.0;
             // EB and BE are the same spectrum for a single field
-            const auto x
-                = decoupleGroup(blocks, 4, bands, lmax,
-                                {clEE, clEB, clEB, clBB}, result.windowsEE,
-                                cond);
-            worst = std::max(worst, cond);
+            const auto x = decoupleGroup(blocks, 4, bands, lmax,
+                                         {clEE, clEB, clEB, clBB},
+                                         result.windowsEE, cond);
+            worst        = std::max(worst, cond);
             for (int i = 0; i < bands.count; ++i)
             {
                 result.EE.push_back(x[size_t(i) * 4]);
@@ -695,8 +688,8 @@ binTheory(const Result &c, const TheoryCl &th)
     };
 
     // out[row] = sum_j windows[row][j] * x[j]
-    auto apply = [](const Windows &win, const std::vector<double> &x,
-                    int spectrum)
+    auto apply
+        = [](const Windows &win, const std::vector<double> &x, int spectrum)
     {
         std::vector<double> bands(size_t(win.nbands), 0.0);
         const long m = long(win.lmax + 1) * win.ncls;

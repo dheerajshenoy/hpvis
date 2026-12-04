@@ -4,9 +4,9 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
-#include <QPushButton>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -62,7 +62,8 @@ ExportDialog::ExportDialog(const QSize &viewSize, QWidget *parent)
         m_alpha->setEnabled(f == "png");
     };
     connect(m_format, &QComboBox::currentIndexChanged, this, updateEnabled);
-    connect(m_width, &QSpinBox::valueChanged, this, &ExportDialog::updateHeight);
+    connect(m_width, &QSpinBox::valueChanged, this,
+            &ExportDialog::updateHeight);
     updateEnabled();
     updateHeight();
 }

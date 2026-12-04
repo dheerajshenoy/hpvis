@@ -1,43 +1,46 @@
 #include "PowerSpectrumDock.hpp"
-#include "Unseen.hpp"
-#include "Parallel.hpp"
 
+#include "AppSettings.hpp"
+#include "BeamWindow.hpp"
+#include "CrossSpectrum.hpp"
+#include "FitsInfo.hpp"
+#include "MasterSpectrum.hpp"
+#include "OpenGLWidget.hpp"
+#include "Parallel.hpp"
+#include "PixelWindow.hpp"
+#include "PlotRenderer.hpp"
+#include "TheorySpectrum.hpp"
+#include "Units.hpp"
+#include "Unseen.hpp"
+#include "View.hpp"
 #include "alm.h"
 #include "alm_healpix_tools.h"
 #include "alm_powspec_tools.h"
-#include "AppSettings.hpp"
-#include "FitsInfo.hpp"
 #include "healpix_cxx/error_handling.h"
 #include "healpix_cxx/fitshandle.h"
 #include "healpix_cxx/healpix_map_fitsio.h"
 #include "powspec.h"
-#include "MasterSpectrum.hpp"
-#include "BeamWindow.hpp"
-#include "PixelWindow.hpp"
-#include "CrossSpectrum.hpp"
-#include "OpenGLWidget.hpp"
-#include "PlotRenderer.hpp"
-#include "TheorySpectrum.hpp"
-#include "Units.hpp"
-#include "View.hpp"
 
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QInputDialog>
+#include <QJSValue>
 #include <QLabel>
 #include <QLineSeries>
 #include <QMenu>
 #include <QMessageBox>
-#include <QJSValue>
 #include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
@@ -49,9 +52,6 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QToolButton>
-#include <QGroupBox>
-#include <QDoubleSpinBox>
-#include <QGridLayout>
 #include <QVBoxLayout>
 #include <QValueAxis>
 #include <QVariantList>
@@ -84,9 +84,8 @@ static Healpix_Map<double>
 toDouble(const Healpix_Map<float> &map, bool &unseen)
 {
     Healpix_Map<double> m(map.Nside(), map.Scheme(), SET_NSIDE);
-    const bool any = parallel::reduceRange<bool>(
-        map.Npix(),
-        [&](long begin, long end)
+    const bool any
+        = parallel::reduceRange<bool>(map.Npix(), [&](long begin, long end)
     {
         bool bad = false;
         for (long i = begin; i < end; ++i)
@@ -293,11 +292,11 @@ struct CalcResult
     bool cancelled = false;
     QString error;
     // Set when the spectra were corrected for the mask
-    bool corrected = false;
-    int lmax       = 0;
-    double fsky    = 0.0;
-    double fskyPol = 0.0;
-    bool polMasked = false;
+    bool corrected   = false;
+    int lmax         = 0;
+    double fsky      = 0.0;
+    double fskyPol   = 0.0;
+    bool polMasked   = false;
     double condition = 1.0;
     QStringList notes;
     std::shared_ptr<const master::Result> master;
@@ -325,9 +324,9 @@ computeMasked(const PowerSpectrumInput &in, Stokes &st, int wanted,
               PowerSpectrumJob &job)
 {
     CalcResult r;
-    r.unseen          = st.unseen;
+    r.unseen                = st.unseen;
     const MaskCorrection &c = in.correction;
-    const bool pol    = st.polarized;
+    const bool pol          = st.polarized;
 
     // The correction keeps several full-resolution copies of the map, and
     // NaMaster's apodization takes a time that grows with nside^2 times the
@@ -345,7 +344,7 @@ computeMasked(const PowerSpectrumInput &in, Stokes &st, int wanted,
             "apodization\".");
 
     // The coupling matrix grows with lmax^2 (four times that for E and B)
-    const int cap = pol ? 2048 : 4096;
+    const int cap  = pol ? 2048 : 4096;
     const int lmax = std::min(wanted, cap);
     if (lmax < wanted)
         r.notes << QString("lmax was limited to %1: the mode-coupling matrix "
@@ -367,16 +366,16 @@ computeMasked(const PowerSpectrumInput &in, Stokes &st, int wanted,
     }
 
     master::Options o;
-    o.lmax       = lmax;
-    o.bandwidth  = c.bandwidth;
-    o.apodization = c.apodization == 1   ? master::Apodization::C1
-                    : c.apodization == 2 ? master::Apodization::C2
-                    : c.apodization == 3 ? master::Apodization::Smooth
-                                         : master::Apodization::None;
+    o.lmax             = lmax;
+    o.bandwidth        = c.bandwidth;
+    o.apodization      = c.apodization == 1   ? master::Apodization::C1
+                         : c.apodization == 2 ? master::Apodization::C2
+                         : c.apodization == 3 ? master::Apodization::Smooth
+                                              : master::Apodization::None;
     o.apodizationScale = c.apodizationScale;
-    o.purifyE    = pureE;
-    o.purifyB    = pureB;
-    o.iterations = job.iterations;
+    o.purifyE          = pureE;
+    o.purifyB          = pureB;
+    o.iterations       = job.iterations;
 
     master::Input mi;
     mi.polarized = pol;
@@ -424,11 +423,17 @@ computeMasked(const PowerSpectrumInput &in, Stokes &st, int wanted,
     {
         job.total = n + 1; // the map was read already
     };
-    hooks.stage = [&job](const char *what) { job.begin(what); };
-    hooks.done  = [&job]() { job.done(); };
+    hooks.stage = [&job](const char *what)
+    {
+        job.begin(what);
+    };
+    hooks.done = [&job]()
+    {
+        job.done();
+    };
 
-    auto result = std::make_shared<master::Result>(
-        master::compute(mi, o, hooks));
+    auto result
+        = std::make_shared<master::Result>(master::compute(mi, o, hooks));
     r.spectra   = fromMaster(*result);
     r.corrected = true;
     r.lmax      = lmax;
@@ -572,7 +577,8 @@ PowerSpectrumDock::initUI()
     m_apodScale->setToolTip("Apodization scale (width of the ramp)");
     m_bandwidthCombo = new QComboBox();
     for (int w : {4, 8, 16, 32, 64})
-        m_bandwidthCombo->addItem(QString::fromUtf8("\u0394\u2113 = %1").arg(w), w);
+        m_bandwidthCombo->addItem(QString::fromUtf8("\u0394\u2113 = %1").arg(w),
+                                  w);
     m_bandwidthCombo->setToolTip(
         "Multipoles per bandpower. Wider bands are less noisy and the\n"
         "coupling matrix is easier to invert.");
@@ -588,7 +594,7 @@ PowerSpectrumDock::initUI()
         auto *maskLayout = new QVBoxLayout(m_maskGroup);
         maskLayout->setContentsMargins(6, 6, 6, 6);
         // The options are hidden until the correction is turned on
-        m_maskOptions = new QWidget();
+        m_maskOptions       = new QWidget();
         auto *optionsLayout = new QVBoxLayout(m_maskOptions);
         optionsLayout->setContentsMargins(0, 0, 0, 0);
         maskLayout->addWidget(m_maskOptions);
@@ -806,7 +812,8 @@ PowerSpectrumDock::initUI()
         "Divide the spectra by the beam window B_l^2 of the map (a Planck map\n"
         "is smoothed to a beam, e.g. 5 arcmin for SMICA). A Gaussian of the\n"
         "given FWHM, or the beam file chosen with File. Polarization uses the\n"
-        "spin-2 Gaussian beam. Applies to the maps shown, without recomputing.");
+        "spin-2 Gaussian beam. Applies to the maps shown, without "
+        "recomputing.");
     m_beamFwhm = new QDoubleSpinBox();
     m_beamFwhm->setRange(0.1, 600.0);
     m_beamFwhm->setDecimals(2);
@@ -820,7 +827,8 @@ PowerSpectrumDock::initUI()
     m_beamTheoryCheck = new QCheckBox("Theory beam");
     m_beamTheoryCheck->setToolTip(
         "Multiply the theory spectrum by B_l^2 instead of correcting the map\n"
-        "(the smoothed map should follow it). Use it instead of Divide by beam.");
+        "(the smoothed map should follow it). Use it instead of Divide by "
+        "beam.");
     {
         const QSettings s;
         m_beamFwhm->setValue(s.value("powerspectrum/beamFwhm", 5.0).toDouble());
@@ -873,14 +881,14 @@ PowerSpectrumDock::initUI()
     // The plot's controls sit in rows that are shown with the plot
     auto makeRow = [this](QWidget *&row)
     {
-        row         = new QWidget();
-        auto *l     = new QHBoxLayout(row);
+        row     = new QWidget();
+        auto *l = new QHBoxLayout(row);
         l->setContentsMargins(0, 0, 0, 0);
         m_plotRows << row;
         return l;
     };
     QWidget *compareRow = nullptr, *axisRow = nullptr, *plotRow = nullptr,
-            *beamRow = nullptr;
+            *beamRow     = nullptr;
     auto *compareOptions = makeRow(compareRow);
     compareOptions->addWidget(m_compareButton);
     compareOptions->addWidget(m_modeCombo);
@@ -942,10 +950,12 @@ PowerSpectrumDock::currentCorrection() const
     c.bandwidth        = m_bandwidthCombo->currentData().toInt();
     c.purifyE          = m_purifyECheck->isChecked();
     c.purifyB          = m_purifyBCheck->isChecked();
-    c.tMask   = m_tMaskCombo->currentData().isValid()
-                    ? m_tMaskCombo->currentData().toInt() : -1;
-    c.polMask = m_polMaskCombo->currentData().isValid()
-                    ? m_polMaskCombo->currentData().toInt() : -2;
+    c.tMask            = m_tMaskCombo->currentData().isValid()
+                             ? m_tMaskCombo->currentData().toInt()
+                             : -1;
+    c.polMask          = m_polMaskCombo->currentData().isValid()
+                             ? m_polMaskCombo->currentData().toInt()
+                             : -2;
     return c;
 }
 
@@ -955,10 +965,12 @@ PowerSpectrumDock::fillMaskCombos()
 {
     const OpenGLWidget *gl = m_view ? m_view->glWidget() : nullptr;
     const int count        = gl ? gl->maskCount() : 0;
-    const int t = m_tMaskCombo->currentData().isValid()
-                      ? m_tMaskCombo->currentData().toInt() : -1;
-    const int p = m_polMaskCombo->currentData().isValid()
-                      ? m_polMaskCombo->currentData().toInt() : -2;
+    const int t            = m_tMaskCombo->currentData().isValid()
+                                 ? m_tMaskCombo->currentData().toInt()
+                                 : -1;
+    const int p            = m_polMaskCombo->currentData().isValid()
+                                 ? m_polMaskCombo->currentData().toInt()
+                                 : -2;
     const QSignalBlocker bt(m_tMaskCombo), bp(m_polMaskCombo);
     m_tMaskCombo->clear();
     m_polMaskCombo->clear();
@@ -1058,9 +1070,9 @@ PowerSpectrumDock::refresh()
     const bool maskChosen
         = masksNow || m_tMaskCombo->currentData().toInt() >= 0;
     m_maskHint->setText(maskChosen ? QString()
-                                 : "No mask is enabled on this map (Masks "
-                                   "menu), so there is nothing to correct "
-                                   "for.");
+                                   : "No mask is enabled on this map (Masks "
+                                     "menu), so there is nothing to correct "
+                                     "for.");
     m_maskHint->setVisible(!maskChosen);
     m_infoLabel->setVisible(false);
 
@@ -1128,8 +1140,7 @@ PowerSpectrumDock::refresh()
     else
     {
         const MaskCorrection now = currentCorrection();
-        const bool wantCorrected
-            = now.enabled && (masksNow || now.tMask >= 0);
+        const bool wantCorrected = now.enabled && (masksNow || now.tMask >= 0);
         if (it->corrected != wantCorrected
             || (it->corrected && !(it->correction == now)))
             notes << "The mask correction settings changed since this was "
@@ -1141,15 +1152,14 @@ PowerSpectrumDock::refresh()
                        .arg(it->iterations);
     if (it->corrected)
     {
-        static const char *const apod[] = {"no apodization", "C1", "C2",
-                                           "Smooth"};
+        static const char *const apod[]
+            = {"no apodization", "C1", "C2", "Smooth"};
         info += QString::fromUtf8(", \u0394\u2113 = %1, f_sky = %2")
                     .arg(it->correction.bandwidth)
-                    .arg(it->polMasked
-                             ? QString("T %1, Pol %2")
-                                   .arg(it->fsky, 0, 'f', 3)
-                                   .arg(it->fskyPol, 0, 'f', 3)
-                             : QString::number(it->fsky, 'f', 3));
+                    .arg(it->polMasked ? QString("T %1, Pol %2")
+                                             .arg(it->fsky, 0, 'f', 3)
+                                             .arg(it->fskyPol, 0, 'f', 3)
+                                       : QString::number(it->fsky, 'f', 3));
         info += QString(", %1").arg(apod[it->correction.apodization]);
         if (it->correction.apodization != 0)
             info += QString::fromUtf8(" %1\u00b0")
@@ -1459,9 +1469,9 @@ PowerSpectrumDock::theorySpectra()
         if (const auto u = units::fromFits(m_view->unit());
             u && units::isCmbTemperature(*u))
         {
-            src.unit = *u == units::Unit::K_CMB    ? TheoryUnit::Kelvin
-                       : *u == units::Unit::mK_CMB ? TheoryUnit::MilliKelvin
-                                                   : TheoryUnit::MicroKelvin;
+            src.unit    = *u == units::Unit::K_CMB    ? TheoryUnit::Kelvin
+                          : *u == units::Unit::mK_CMB ? TheoryUnit::MilliKelvin
+                                                      : TheoryUnit::MicroKelvin;
             unitFromMap = true;
         }
     QString key = QString("%1|%2|%3|%4")
@@ -1486,8 +1496,8 @@ PowerSpectrumDock::theorySpectra()
             if (unitFromMap)
             {
                 static const char *names[] = {"uK", "mK", "K"};
-                m_theoryName += QString(" (%1, from the map)")
-                                    .arg(names[int(src.unit)]);
+                m_theoryName
+                    += QString(" (%1, from the map)").arg(names[int(src.unit)]);
             }
         }
         catch (const std::exception &e)
@@ -1546,7 +1556,7 @@ PowerSpectrumDock::replot(bool keepRange)
 Spectra
 PowerSpectrumDock::shown(const Result &r) const
 {
-    Spectra s = r.spectra;
+    Spectra s           = r.spectra;
     const int bandwidth = r.corrected ? r.correction.bandwidth : 1;
     if (m_pixwinCheck->isChecked() && r.nside >= 2)
         try
@@ -1623,7 +1633,7 @@ PowerSpectrumDock::chooseBeamFile()
 bool
 PowerSpectrumDock::pixelWindowAvailable()
 {
-    const auto it = m_results.constFind(m_view.data());
+    const auto it   = m_results.constFind(m_view.data());
     const int nside = it != m_results.constEnd() ? it->nside : 0;
     if (nside < 2)
         return true; // nothing to correct yet; checked when it is
@@ -1677,8 +1687,8 @@ struct Series
         const std::vector<double> &e = *ell;
         if (l < e.front() || l > e.back())
             return nan;
-        const size_t j = size_t(std::upper_bound(e.begin(), e.end(), l)
-                                - e.begin());
+        const size_t j
+            = size_t(std::upper_bound(e.begin(), e.end(), l) - e.begin());
         if (j == 0)
             return (*values)[0];
         if (j >= e.size())
@@ -1705,8 +1715,7 @@ makeCurve(const QString &name, const QColor &color, const Series &cur,
         if (mode == 1) // ratio to the reference
         {
             const double r = ref->at(ll);
-            v              = (std::isfinite(r) && r != 0.0) ? c / r
-                                                            : std::nan("");
+            v = (std::isfinite(r) && r != 0.0) ? c / r : std::nan("");
         }
         else
         {
@@ -1781,8 +1790,8 @@ PowerSpectrumDock::updatePlot(const Spectra &spectra, bool keepRange)
     if (m_theoryOn)
         if (const Spectra *t = theorySpectra())
         {
-            const auto res     = m_results.constFind(m_view.data());
-            QString label = m_theoryName;
+            const auto res = m_results.constFind(m_view.data());
+            QString label  = m_theoryName;
             if (m_pixwinTheoryCheck->isChecked() && res != m_results.constEnd()
                 && res->nside >= 2)
                 try
@@ -1822,13 +1831,13 @@ PowerSpectrumDock::updatePlot(const Spectra &spectra, bool keepRange)
                     return v;
                 };
                 master::TheoryCl th;
-                th.TT = finite(t->TT);
-                th.EE = finite(t->EE);
-                th.BB = finite(t->BB);
-                th.TE = finite(t->TE);
+                th.TT                  = finite(t->TT);
+                th.EE                  = finite(t->EE);
+                th.BB                  = finite(t->BB);
+                th.TE                  = finite(t->TE);
                 const master::Result b = master::binTheory(*res->master, th);
-                binnedTheory = fromMaster(b);
-                use          = &binnedTheory;
+                binnedTheory           = fromMaster(b);
+                use                    = &binnedTheory;
                 label += " (binned)";
             }
             const Series d = seriesOf(*use);
@@ -1944,14 +1953,15 @@ PowerSpectrumDock::buildCompareMenu()
     }
 
     // Cross-spectrum of the current map with another one (null tests)
-    QMenu *cross = menu->addMenu("&Cross-spectrum (TT) with...");
+    QMenu *cross   = menu->addMenu("&Cross-spectrum (TT) with...");
     int crossCount = 0;
     for (const OpenMap &m : m_openMaps ? m_openMaps() : QList<OpenMap>())
     {
         if (!m.view || m.view.data() == m_view.data())
             continue;
         View *v = m.view.data();
-        cross->addAction(m.title, this, [this, v]() { computeCrossSpectrum(v); });
+        cross->addAction(m.title, this,
+                         [this, v]() { computeCrossSpectrum(v); });
         ++crossCount;
     }
     cross->setEnabled(m_view && crossCount > 0);
@@ -2215,9 +2225,7 @@ PowerSpectrumDock::computeCrossSpectrum(View *other)
         m_statusLabel->setText(note);
     });
     watcher->setFuture(QtConcurrent::run([a, b, w, lmax]()
-    {
-        return crossSpectrum(*a, *b, *w, lmax, 3);
-    }));
+    { return crossSpectrum(*a, *b, *w, lmax, 3); }));
 }
 
 static QString
@@ -2277,7 +2285,7 @@ PowerSpectrumDock::exportImage()
     QString ext = QFileInfo(path).suffix().toLower();
     if (ext.isEmpty())
     {
-        ext = filter.startsWith("SVG") ? "svg"
+        ext = filter.startsWith("SVG")   ? "svg"
               : filter.startsWith("PDF") ? "pdf"
                                          : "png";
         path += "." + ext;
@@ -2352,15 +2360,16 @@ PowerSpectrumDock::exportCsv(const QString &givenPath)
         if (m_pixwinCheck->isChecked())
             out << "# divided by the pixel window\n";
         out << "# bandpowers corrected for the mask (MASTER), lmax = "
-            << it->lmax << ", nside = " << it->nside << ", bandwidth = "
-            << it->correction.bandwidth << ", f_sky = " << it->fsky
-            << (it->polMasked ? ", f_sky (pol) = " + QString::number(it->fskyPol)
-                              : QString())
+            << it->lmax << ", nside = " << it->nside
+            << ", bandwidth = " << it->correction.bandwidth
+            << ", f_sky = " << it->fsky
+            << (it->polMasked
+                    ? ", f_sky (pol) = " + QString::number(it->fskyPol)
+                    : QString())
             << ", apodization = " << it->correction.apodization << " ("
             << it->correction.apodizationScale << " deg)"
-            << ", purified E = "
-            << (it->master && it->master->purifyE ? 1 : 0) << ", B = "
-            << (it->master && it->master->purifyB ? 1 : 0) << "\n"
+            << ", purified E = " << (it->master && it->master->purifyE ? 1 : 0)
+            << ", B = " << (it->master && it->master->purifyB ? 1 : 0) << "\n"
             << "# comparison spectra are not included\n";
         struct Col
         {
