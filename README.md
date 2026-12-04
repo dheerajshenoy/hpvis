@@ -6,6 +6,10 @@ shader, so large maps (nside 2048 and above) stay responsive.
 
 Homepage: [https://dheerajshenoy.github.io/hpvis/](https://dheerajshenoy.github.io/hpvis/)
 
+## Paper (Under Preparation)
+
+![PAPER](./paper/hpvis.pdf)
+
 ## Screenshots
 
 ![Home](./images/home.png)
