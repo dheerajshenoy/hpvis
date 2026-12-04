@@ -1,0 +1,289 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\hpvis}{\textsc{HpVis}}
+\newcommand{\nside}{N_{\mathrm{side}}}
+\newcommand{\npix}{N_{\mathrm{pix}}}
+\newcommand{\healpix}{\textsc{HEALPix}}
+\newcommand{\cl}{C_\ell}
+
+\title{\hpvis: a GPU-accelerated desktop viewer and analysis tool\\for \healpix{} maps}
+\author{Dheeraj Vittal Shenoy\\[2pt]
+\small Instituto de F\'isica de Cantabria (IFCA), CSIC--Universidad de Cantabria,\\
+\small Avda.\ de los Castros s/n, 39005 Santander, Spain\\[2pt]
+\small \texttt{shenoy@ifca.es}}
+\date{Software version 0.1.1 \\ \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\healpix{} is the standard pixelization of the sphere for cosmic microwave background (CMB) and other all-sky data, but the usual way to inspect a \healpix{} map is to render a static image with a scripting library, and the existing interactive viewers are tied to a single platform or built on older toolkits. We present \hpvis{}, an open-source desktop application for viewing and analysing \healpix{} maps, built on the modern Qt~6 toolkit and standard OpenGL so that it is cross-platform by design. The inverse map projection and the \healpix{} pixel lookup are evaluated per screen pixel in a fragment shader, so the map is never resampled and the projection, rotation, zoom and colour scale change in real time. The map is stored on the GPU as a twelve-layer array texture, independent of the pixel ordering, and maps of high resolution are streamed to the GPU as tiles on demand, so that video memory does not grow with $\nside$. \hpvis{} reads FITS and NumPy files and offers fourteen projections, coordinate-frame conversion, masks, pixel grids, region statistics and histograms. It also includes analysis tools: mask-corrected angular power spectra with E/B purification, beam and pixel window corrections, theory spectra, harmonic-space map operations, multipole filters and a pixel-wise map calculator. We describe the design, the algorithms and their limitations. \hpvis{} is written in C++20 and released under the GNU AGPL v3.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+The \healpix{} scheme \citep{Gorski2005} divides the sphere into $\npix = 12\,\nside^2$ pixels of equal area, arranged on iso-latitude rings so that fast spherical harmonic transforms are possible. It is the native format of the data products of WMAP and \textit{Planck}, and of a large and growing number of sky surveys, simulations and foreground models. A typical analysis session therefore involves frequent \emph{looking} at maps: checking a newly produced map for artefacts, comparing a map with its mask, examining a foreground template at a given position, or inspecting a power spectrum together with the map that produced it.
+
+\subsection*{Existing tools}
+
+The \healpix{} distribution itself includes \texttt{map2gif}, and the \texttt{healpy} package \citep{Zonca2019} provides \texttt{mollview}, \texttt{orthview}, \texttt{gnomview} and \texttt{cartview}. These evaluate the map on a regular grid of the chosen projection on the CPU and draw a static Matplotlib figure, so that changing the viewpoint or the colour range means another call. They are flexible and scriptable, and remain the reference for publication figures, but they are not interactive.
+
+Several interactive desktop viewers exist. Univiewer \citep{Univiewer} is a C++ program using OpenGL and the wxWidgets toolkit, with 3D rotation and zoom of the map on the sphere, high-resolution patch views, interactive colour-scale limits and power-spectrum computation. CMBview \citep{CMBview} is a viewer for \healpix{} FITS files on macOS. The most recent is the HEALPix Viewer of \citet{Frolov2023}, a macOS application written in Swift on Apple's Metal framework. It maps every screen pixel through an inverse projection and a rotation into a lookup of a texture array of twelve face bitmaps with nearest-neighbour sampling, handles maps up to $\nside=8192$ in real time, provides one-point transforms and statistics, and reports speed-ups of 3--180 times over a Python stack. All of the map is held in video memory, and the author states that support for Windows and Linux is not planned. In the virtual-observatory community, Aladin \citep{Bonnarel2000} and the Hierarchical Progressive Surveys (HiPS) standard \citep{Fernique2015} use \healpix{} as a hierarchical index for browsing multi-survey image and catalogue collections, which is a different use from the inspection of a single scientific map with exact colour scales, masks and an associated power spectrum.
+
+\subsection*{\hpvis{}}
+
+\hpvis{} (\emph{HEALPix visualizer}) is a desktop program in which a \healpix{} map can be opened from the command line or file manager, rotated and zoomed at interactive frame rates, and examined with tools that are normally scripted. Its main selling point is that it is a \emph{modern, cross-platform} application: the interface is written with Qt~6, and the rendering uses standard OpenGL~3.3 rather than a vendor-specific graphics API, so the same code base can be built wherever Qt~6 and OpenGL are available (Linux, macOS and Windows). To date it has been developed and tested on Linux. Its rendering follows the per-pixel inverse-mapping approach demonstrated by \citet{Frolov2023}. The contributions of this work are:
+\begin{enumerate}
+  \item \emph{A portable, Qt~6-based implementation.} A single OpenGL/Qt code base, with fourteen projections and on-the-GPU conversion between Galactic, Ecliptic and Equatorial frames.
+  \item \emph{Resolution-independent video memory.} Maps above a configurable $\nside$ keep only a coarse level resident on the GPU and stream full-resolution tiles on demand, so that the largest maps are not limited by the size of video memory (Section~\ref{sec:large}).
+  \item \emph{Analysis next to the viewer.} Region statistics, histograms, a pixel-wise map calculator, harmonic-space operations and mask-corrected angular power spectra (MASTER with E/B purification) work on the same maps and masks as the display, and their results feed back into the viewer (Section~\ref{sec:analysis}).
+  \item \emph{An ordering-independent texture layout,} in which the map is stored as twelve $\nside\times\nside$ faces, so that the shader needs neither pixel numbers nor RING/NESTED logic.
+\end{enumerate}
+The remainder of the paper describes the rendering pipeline (Section~\ref{sec:render}), the handling of large maps (Section~\ref{sec:large}), the data model and interaction (Section~\ref{sec:data}), the analysis tools (Section~\ref{sec:analysis}) and the software architecture (Section~\ref{sec:impl}). We discuss limitations in Section~\ref{sec:limits} and give availability information in Section~\ref{sec:avail}.
+
+\section{Rendering}
+\label{sec:render}
+
+\subsection{Overview of the pipeline}
+
+The viewer draws a single quad covering the window. All of the work is done in the fragment shader, which for each fragment executes the steps shown in Figure~\ref{fig:pipeline}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, minimum width=22mm, font=\small, fill=blue!5},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box] (a) {screen pixel\\$(u,v)$};
+  \node[box, right=of a] (b) {camera:\\zoom, pan};
+  \node[box, right=of b] (c) {inverse\\projection};
+  \node[box, right=of c] (d) {rotation\\$R_{\rm view}$, frame $R_{\rm frame}$};
+  \node[box, below=of c] (e) {\healpix{} lookup\\$(\theta,\phi)\to(x,y,f)$};
+  \node[box, left=of e] (f) {texture fetch\\value, masks};
+  \node[box, left=of f] (g) {scale, colormap\\overlays};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+  \draw[arr] (d.south) |- (e.east);
+  \draw[arr] (e)--(f); \draw[arr] (f)--(g);
+\end{tikzpicture}
+\caption{The per-fragment pipeline of \hpvis{}. A screen pixel is mapped through the camera to a point on the projection plane, inverted to a sky direction, rotated into the map's own frame, and used to look up one texel of the map. The value is then scaled, masked and coloured.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Inverse projections}
+
+A map projection is usually defined in the forward direction, $(\lambda,\varphi)\mapsto(x,y)$. Rendering by inverse mapping requires the opposite: given a point $(x,y)$ on the projection plane, return the sky direction $(\theta,\phi)$, or report that the point lies outside the projection. For each projection supported, \hpvis{} implements the closed-form inverse in GLSL. As an example, for the Mollweide projection with plane coordinates $x\in[-2\sqrt2,2\sqrt2]$, $y\in[-\sqrt2,\sqrt2]$, a point is inside the map if $x^2/8 + y^2/2 \le 1$, and
+\begin{equation}
+  \vartheta = \arcsin\!\left(\frac{y}{\sqrt2}\right),\quad
+  \varphi = \arcsin\!\left(\frac{2\vartheta + \sin 2\vartheta}{\pi}\right),\quad
+  \lambda = \frac{\pi x}{2\sqrt2\,\cos\vartheta},
+\end{equation}
+with colatitude $\theta=\pi/2-\varphi$ and $\phi=\lambda$ (mod $2\pi$), where the longitude is made to increase to the left as is customary for astronomical sky maps and as in \texttt{healpy}. Inverses of the Hammer, Aitoff, Werner, equirectangular, Mercator, sinusoidal, Lambert cylindrical equal-area, Gall--Peters, orthographic, azimuthal equidistant, Lambert azimuthal equal-area, gnomonic and stereographic projections are implemented in the same manner; the definitions and equations of all of them are taken from the USGS manual of \citet{Snyder1987}, and the FITS conventions for celestial projections are described by \citet{Calabretta2002}. Table~\ref{tab:proj} lists the fourteen projections by family and main property. The Mercator projection is cut at latitude $\pm85.05^\circ$ so that the plane is square, and the gnomonic projection shows a $90^\circ$ field of view. The inverse Mollweide projection involves no iterative solution (it is the forward one that needs Kepler's-equation-like iteration), which is why it can be evaluated cheaply per pixel. The Aitoff and Werner inverses are likewise closed-form, in terms of the azimuthal equidistant relations.
+
+Every inverse has a CPU counterpart (\texttt{src/projectionmath.cpp}), which is used for everything that needs the forward relation between screen position and sky position: the cursor read-out, the graticule labels, zoom to a region, the minimap, region selection, and the choice of tiles to stream. The two implementations are kept in sync by hand.
+
+\begin{table}[t]
+\centering\small
+\caption{Projections implemented in \hpvis{}; all follow the definitions of \citet{Snyder1987}.}
+\label{tab:proj}
+\begin{tabular}{lll}
+\toprule
+Family & Projection & Property \\
+\midrule
+Pseudocylindrical / oval & Mollweide, Hammer, Sinusoidal, Werner & equal area (Werner: heart-shaped) \\
+ & Aitoff & compromise \\
+Cylindrical & Lambert cylindrical, Gall--Peters & equal area \\
+ & Equirectangular & equidistant \\
+ & Mercator & conformal \\
+Azimuthal & Orthographic & view of a hemisphere (globe) \\
+ & Azimuthal equidistant & whole sky in a disk \\
+ & Lambert azimuthal & equal area, whole sky in a disk \\
+ & Gnomonic & great circles are straight lines \\
+ & Stereographic & conformal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Orientation, frames and perspective}
+
+After the inverse projection the direction is a unit vector $\hat n$ in the frame of the \emph{view}. Two $3\times3$ rotation matrices are applied in the shader. The first is the view rotation $R_{\rm view}$, which is changed by the user (sliders, mouse drag, centring on a point selected by right click, trackball rotation) and is the only thing that changes while the sky is rotated; it is a uniform, so rotation costs nothing beyond one frame. The second, $R_{\rm frame}$, converts between the coordinate system displayed and the system of the map, read from the \texttt{COORDSYS} keyword of the FITS header (Galactic, Ecliptic, or Equatorial/ICRS). The user may choose the \emph{orientation} in which to show the sky: either a free trackball in the map's own frame, or one of the three frames with north up. Because the conversion is a rotation applied per pixel on the GPU, switching the frame (for instance, viewing a Galactic map in Equatorial coordinates) does not touch the map data. Each projection can be viewed from the inside of the celestial sphere (longitude increasing to the left, the astronomical convention) or from the outside, like a globe (mirrored).
+
+\subsection{\healpix{} pixel lookup}
+
+Given $(\theta,\phi)$ in the map's frame the shader needs the map value of the pixel that contains the direction. The standard \healpix{} routine \texttt{ang2pix} \citep{Gorski2005} computes a pixel \emph{number}, which depends on the ordering scheme (RING or NESTED). \hpvis{} instead uses the intermediate quantities of that routine, which are the same in both schemes: the base face $f\in\{0,\dots,11\}$ and the integer coordinates $(x,y)$ of the pixel inside the $\nside\times\nside$ square of that face. In the equatorial belt, $|z|\le2/3$ with $z=\cos\theta$, and with $t=\phi/(\pi/2)\in[0,4)$,
+\begin{align}
+  j_p &= \lfloor \nside\,(\tfrac12 + t - \tfrac34 z)\rfloor, &
+  j_m &= \lfloor \nside\,(\tfrac12 + t + \tfrac34 z)\rfloor, \\
+  (x,y) &= \bigl(j_m \bmod \nside,\; \nside - 1 - (j_p \bmod \nside)\bigr), &&
+\end{align}
+and, with $i_p=\lfloor j_p/\nside\rfloor$ and $i_m=\lfloor j_m/\nside\rfloor$, the face is
+\begin{equation}
+  f = \begin{cases} i_p + 4, & i_p = i_m,\\ i_p, & i_p < i_m,\\ i_m + 8, & i_p > i_m.\end{cases}
+\end{equation}
+and in the polar caps, with $t_p=t-\lfloor t\rfloor$ and $\sigma=\nside\sqrt{3(1-|z|)}$, $j_p=\lfloor t_p\sigma\rfloor$, $j_m=\lfloor(1-t_p)\sigma\rfloor$ (both limited to $\nside-1$), the face is $\lfloor t\rfloor$ in the north and $\lfloor t\rfloor+8$ in the south, with $(x,y)=(\nside-1-j_m,\nside-1-j_p)$ and $(j_p,j_m)$ respectively. This is the function \texttt{ang2xyf} in \texttt{shaders/healpix.glsl}. Because $\nside$ is a power of two, the modulus is evaluated as a bit mask, $j\,\&\,(\nside-1)$.
+
+On the CPU, the texel of face $f$ at $(x,y)$ is filled with the map value of pixel \texttt{xyf2pix}$(x,y,f)$ of the \healpix{} library, evaluated for the scheme of the file. The cost of the RING/NESTED distinction is therefore paid \emph{once, at upload time, in parallel over the faces}, and the shader contains no ordering-specific code. Values are read with an integer \texttt{texelFetch} on a nearest-neighbour array texture, so no interpolation or filtering is involved and every pixel of the map appears as a flat-coloured cell when zoomed in. Pixel coordinates are computed with integer arithmetic so that they remain exact at large $\nside$.
+
+\subsection{Colour scales and overlays}
+
+Map values are converted to $[0,1]$ before colormap lookup with a linear, logarithmic or inverse-hyperbolic-sine scale. For a strictly positive colour range the logarithmic scale is a true logarithm; if the range includes zero or negative values, as for CMB temperature maps, a stretch $\log(1+ku)/\log(1+k)$, $k=1000$, of the normalized value $u$ is used. The asinh scale is linear near the lower limit and logarithmic at large values and is defined for any range. The colour range may be set manually, from the minimum and maximum, or from percentiles of the valid, unmasked pixels (computed with a partial sort, \texttt{nth\_element}). Fifteen colormaps are built in, and user colormaps can be loaded from CSV or JSON files. Pixels equal to the \healpix{} \texttt{UNSEEN} sentinel ($-1.6375\times10^{30}$) or NaN are drawn in a separate colour. A graticule with labels, a pixel grid for any $\nside'$ (independent of the map's own $\nside$, with optional pixel numbers), and a minimap showing the current region are drawn as overlays. The graticule lines and the pixel-grid edges are detected in the shader by comparing the coordinates, or the grid-pixel identifier, at neighbouring screen pixels, and fade out when the pixels become smaller than a few screen pixels.
+
+\subsection{Masks}
+
+Masks are \healpix{} maps with values in $[0,1]$ that are loaded in the same texture layout as the data (Section~\ref{sec:large}), four masks to one RGBA texture. Each mask can be switched on or off and inverted; the product of the enabled masks multiplies the data weight, and masked pixels are either hidden or dimmed. The same masks are used by the statistics, the histogram and the power spectrum, so the displayed pixels are the analysed pixels. A mask builder creates new masks from an ordered list of rules (a threshold on the values of a map, a Galactic latitude cut, or a disc around a position), joined by AND, OR or subtract.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/home.png}
+\caption{The main window of \hpvis{}: a Mollweide view of a CMB map with toolbar (HDU, column, projection, orientation, colormap), the colour bar, and the status bar showing the pixel under the cursor.}
+\label{fig:home}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/orthographic_projection.png}
+\caption{The same data in the orthographic projection, with a graticule. The sky can be rotated by dragging; right click recentres the view on the point under the cursor along the great circle.}
+\label{fig:ortho}
+\end{figure}
+
+\section{Large maps}
+\label{sec:large}
+
+\subsection{Texture layout and memory}
+
+Each of the twelve base faces is stored as an $\nside\times\nside$ layer of a \texttt{GL\_TEXTURE\_2D\_ARRAY} with a single channel. A map in 32-bit float thus needs $12\nside^2\times4$ bytes, which is $0.2$~GB for $\nside=2048$, $0.8$~GB for $\nside=4096$ and $3.2$~GB for $\nside=8192$. Because some graphics drivers refuse a single allocation larger than 1~GiB, the faces are distributed over at most three textures (segments) of at most 1~GiB each and the shader selects the segment from the face index; the masks use the same layout. The value format is configurable (Table~\ref{tab:texformat}): float32 is exact; float16 and the normalized 16-bit and 8-bit integer formats reduce memory by factors of two and four at the cost of colour precision (the normalized formats quantize between the minimum and maximum of the map, and reserve level zero for unseen pixels), and also run on older GPUs.
+
+\begin{table}[t]
+\centering
+\caption{Texture formats for map values.}
+\label{tab:texformat}
+\begin{tabular}{llll}
+\toprule
+Format & GL internal format & Bytes per pixel & Remark \\
+\midrule
+Float32 & \texttt{R32F} & 4 & exact (default) \\
+Float16 & \texttt{R16F} & 2 & about three digits; $|v|<65504$ \\
+Normalized 16-bit & \texttt{R16} & 2 & 65\,534 levels between min and max \\
+Normalized 8-bit & \texttt{R8} & 1 & 254 levels between min and max \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tile streaming}
+
+The video memory of a desktop GPU is the limiting resource at high resolution, and a full-sky window of a few million screen pixels cannot show more than a small fraction of an $\nside=8192$ map ($8\times10^8$ pixels) at once, except when zoomed in on a small region. \hpvis{} exploits this. For $\nside$ above a user-set threshold (default 4096), only a \emph{coarse} map is permanently resident, at the largest $N_{\mathrm{side},c}=\nside/2^k\le2048$ with $k\ge1$; each coarse texel holds the value of the block of $(\nside/N_{\mathrm{side},c})^2$ fine pixels it covers. The full-resolution data are cut into tiles of $512\times512$ pixels per face (1~MiB each at float32) and streamed on demand into a tile \emph{atlas}, an array texture with one layer per resident tile, with a small \emph{page table} texture that maps (face, tile column, tile row) to an atlas layer or to $-1$ if the tile is not resident. In the shader the page table is consulted first; if the tile is resident the fine pixel is fetched from the atlas, and otherwise the coarse texel is used. This works with the same $(x,y,f)$ addressing described above because both levels share the face structure.
+
+The set of tiles to load is determined on the CPU from the current view (\texttt{visibleTiles}). The view is sampled on a $96\times96$ grid; for each pair of adjacent samples, the angle on the sky subtended by one screen pixel is compared with the angular size of a coarse texel, $\sqrt{\pi/3}/N_{\mathrm{side},c}$. Where a screen pixel covers less sky than a coarse texel, the coarse map would appear blocky and the tile under the sample is requested. Requests are ordered by distance from the centre of the view, a bounded number of tiles is uploaded per frame to keep the interface responsive, and when the atlas is full the least recently requested tiles are evicted. When zoomed out, no tile is requested at all and only the coarse map is used, so the displayed image remains correct and complete while memory stays bounded. The cost is that, until the tiles arrive, a newly zoomed region is shown at the coarse resolution for a few frames.
+
+\section{Data model and interaction}
+\label{sec:data}
+
+\subsection{Input formats}
+
+\hpvis{} reads \healpix{} maps from FITS binary tables \citep{Pence2010,Calabretta2007} using CFITSIO and the \healpix{} C++ library: the toolbar lists the HDUs and columns that hold maps (for instance \texttt{TEMPERATURE}, \texttt{Q\_POLARISATION}, \texttt{U\_POLARISATION}), and either RING or NESTED ordering is accepted. NumPy \citep{Harris2020} \texttt{.npy} and \texttt{.npz} files are supported as well: a one-dimensional array of $12\nside^2$ values is a map, a two-dimensional array is a set of maps, one per row. A hand-written reader parses the NumPy header and, for \texttt{.npz}, the archive (via libzip), and arrays larger than 4~GiB, which compressed archives can contain at a tiny file size, are loaded only after confirmation. Since NumPy files carry no coordinate information, the Galactic frame is assumed. A command-line mode (\texttt{--info}, \texttt{--stats}, \texttt{--output}) lists the contents of a file, prints statistics or saves an image without opening a window.
+
+\subsection{Interaction and inspection}
+
+Navigation is by mouse wheel, pinch or touchpad gestures, with zoom from 10\% to 100\,000\% (a limit chosen because the shader works on the projection plane in 32-bit floats, which still resolves a pixel of an $\nside=8192$ map at that zoom), drag-to-pan, a drag-to-rotate gesture, and shift-drag to zoom to a rectangle. The status bar shows the coordinates, pixel number and value under the cursor. Several maps can be open in tabs, with sessions restored on start. A file explorer dock lists the maps in a directory, and a FITS header viewer shows the header of the selected HDU.
+
+The statistics dock reports the minimum, maximum, mean, rms and standard deviation of the valid, unmasked pixels of the whole map or of a region selected by a rectangle, ellipse, polygon, or great-circle arc. The histogram of the values, also computed on a worker thread, can be plotted for one or several maps and regions, with a logarithmic axis if desired. Plots can be exported as PNG, SVG or PDF. The view itself can be exported as an image.
+
+\subsection{Map arithmetic and units}
+
+\emph{Map expressions.} Arbitrary pixel-wise combinations of the open maps, for instance \texttt{(A - B) / sqrt(C)}, are entered as text. An expression (operators $+\,-\,*\,/\,\wedge$, parentheses, \texttt{abs}, \texttt{sqrt}, \texttt{log}, \texttt{log10}, \texttt{exp}, \texttt{sin}, \texttt{cos}, \texttt{tan}, \texttt{min}, \texttt{max}, \texttt{pow}, and the constant $\pi$) is compiled once to a short stack-machine bytecode and then evaluated per pixel, in parallel; a pixel whose result is not finite (division by zero, square root of a negative number) is set to \texttt{UNSEEN}. The result opens as a new tab and can be saved as FITS (Figure~\ref{fig:expr}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/expression_engine.png}
+\caption{Evaluating a map expression of several open maps; the result is displayed as a new map and can be saved.}
+\label{fig:expr}
+\end{figure}
+
+\emph{Units.} A map can be converted among K, mK and $\mu$K (thermodynamic, ``CMB'', or Rayleigh--Jeans) and Jy\,sr$^{-1}$ or MJy\,sr$^{-1}$, using $T_{\rm CMB}=2.7255$~K \citep{Fixsen2009}. The input unit is read from the \texttt{TUNITn} keyword of the file, and also determines the scaling applied to the theory curve of the power spectrum.
+
+\emph{Resolution.} A map can be degraded to a lower $\nside$ either by averaging sub-pixels (fast, but power above the new resolution is aliased into the map) or in harmonic space, by dropping the $a_{\ell m}$ above the new $\ell_{\max}$ (free of aliasing but slower); unseen pixels can be treated optimistically or pessimistically in the former.
+
+\section{Analysis tools}
+\label{sec:analysis}
+
+The analysis tools use the \healpix{} C++ library \citep{Gorski2005}, with spherical harmonic transforms from libsharp \citep{Reinecke2013}, for the harmonic-space operations, and NaMaster \citep{Alonso2019} for the mode-coupling computation. All tools run on worker threads, so that the viewer remains responsive, and are parallelized with OpenMP and Qt Concurrent. In all of them, pixels equal to \texttt{UNSEEN} or NaN are set to zero in the transform and, where appropriate, restored in the output.
+
+\subsection{Angular power spectra}
+
+\paragraph{Mask correction.} The power spectrum dock computes the spectra of a map: TT and, if the HDU contains Q and U, also TE, EE, BB, TB and EB. Without a mask the (pseudo-)spectrum is simply the $a_{\ell m}$ power, $\tilde C_\ell = (2\ell+1)^{-1}\sum_m \tilde a_{\ell m}\tilde a^*_{\ell m}$. When a mask $w(\hat n)$ is enabled, the field is multiplied by the weights before the transform and the expectation value of the pseudo-spectrum is related to the true spectrum by the mode-coupling matrix,
+\begin{equation}
+  \langle\tilde C_\ell\rangle = \sum_{\ell'} M_{\ell\ell'}[w]\,B_{\ell'}^2\,C_{\ell'}
+\end{equation}
+\citep{Hivon2002}. \hpvis{} bins the pseudo-spectrum into bandpowers of $\Delta\ell$ multipoles (default 16, starting at $\ell=2$), computes the coupling coefficients with the NaMaster C library and inverts the binned coupling matrix, following the MASTER estimator \citep{Hivon2002} in the pseudo-$C_\ell$ implementation of \citet{Alonso2019}; the field construction, the purification, and the binning and decoupling are implemented in \hpvis{} itself (\texttt{src/masterspectrum.cpp}), following the \texttt{pymaster} workflow. Spherical harmonic analysis of the maps and of the masks is performed with optional iterative refinement of the quadrature (default one iteration for the fields, three for the mask). A separate mask may be given for the polarization. The edge of the mask can be apodized (C1, C2 or smooth, with a scale in degrees) to reduce the leakage between scales; because NaMaster's apodization is slow at high resolution, it is refused above $\nside=1024$. The mode-coupling matrix grows as $\ell_{\max}^2$, and the corrected spectrum is limited to $\ell_{\max}\le4096$ ($2048$ with polarization) and $\nside\le2048$. The $f_{\rm sky}$ of the temperature and polarization masks is reported.
+
+\paragraph{E/B purification.} A mask mixes E and B modes of polarization; since the E modes are much larger than the B modes for the CMB, this leakage can dominate the B-mode estimate. When an apodized mask is used, the dock can purify E and/or B \citep{Smith2007,Alonso2019}: the pseudo-$a_{\ell m}$ are computed from the maps with additional terms containing first and second derivatives of the mask, so that the purified estimator is free of the ambiguous modes. Purification costs more time and memory and increases the noise of the purified mode.
+
+\paragraph{Cross-spectrum.} The cross-spectrum $C_\ell^{AB}$ of the current map with another open map of the same $\nside$ can be added as a curve. For two maps with independent noise, such as half-mission splits, the noise cancels in expectation, giving a null test without noise bias. In this case the mask weights both maps and the result is divided by the mean squared weight; this is accurate for $\ell$ well above the angular size of the mask and, unlike the MASTER computation, does not remove mode coupling. This limitation is shown in the interface.
+
+\paragraph{Instrumental and pixelization corrections.} The spectra can be divided by a beam window $B_\ell^2$ (a Gaussian of a given FWHM, or a beam file), or by the \healpix{} pixel window functions (temperature and polarization, $\nside$ from 2 to 8192, bundled with the program, as returned by \texttt{healpy.pixwin}), or the theory curve can be multiplied by them instead. When bandpowers are shown, a theory curve can be convolved with the bandpower windows (``Bin theory''), which is what the bandpowers estimate; otherwise the theory is drawn per multipole. The spectra can be exported as CSV.
+
+\subsection{Theory spectra}
+
+The dock can overlay a theory spectrum. By default, a bundled table of the Planck~2018 best-fit base-$\Lambda$CDM spectra \citep{Planck2018VI} is used. In the settings the cosmological parameters (base $\Lambda$CDM, running, tensor-to-scalar ratio $r$ and tilt $n_t$, $N_{\rm eff}$, $\sum m_\nu$, $\Omega_k$, $w_0$, $w_a$, $T_{\rm CMB}$, $Y_{\rm He}$) can be edited; for other values than the defaults, the lensed TT, TE, EE and BB spectra are computed with the CLASS Boltzmann code \citep{Blas2011}, which is vendored in the source tree and built into the program, and cached. The computation takes tens of seconds and runs in the background. Spectra are plotted as $D_\ell=\ell(\ell+1)C_\ell/2\pi$, in the unit of the map.
+
+\subsection{Harmonic-space map operations}
+
+\begin{itemize}
+  \item \textbf{Derivatives:} the Laplacian multiplies $a_{\ell m}$ by $-\ell(\ell+1)$; the gradient magnitude $|\nabla T|$ (in map units per radian) is computed from the derivative maps $\partial_\theta T$ and $\partial_\phi T/\sin\theta$ synthesized from the $a_{\ell m}$. The Laplacian boosts small scales, so the analysis $\ell_{\max}$ is adjustable.
+  \item \textbf{E and B maps:} the polarization $(Q,U)$ is split into its gradient-like (E) and curl-like (B) parts and each is displayed as a map. On a cut sky E leaks into B near the mask edge, as discussed above.
+  \item \textbf{Multipole filter:} low-pass, high-pass, band-pass and band-stop filters $f(\ell)$ with a sharp, cosine or Gaussian edge, applied to T or to T, Q and U, with a plot of the window.
+  \item \textbf{Smoothing:} a Gaussian beam of a given FWHM (a negative value deconvolves) or a custom beam window $b_\ell$, applied in harmonic space to T, or to T, Q and U.
+  \item \textbf{Random maps:} Gaussian or uniform noise, or a CMB realization (T, or T, Q, U) drawn from a theory spectrum, optionally convolved with a beam and the pixel window.
+\end{itemize}
+
+\section{Implementation}
+\label{sec:impl}
+
+\hpvis{} is written in C++20 (roughly $3\times10^4$ lines of C++, including one vendored argument-parser header, and about 1000 lines of GLSL at the time of writing, excluding third-party libraries) on top of Qt~6 (Widgets, OpenGL, Concurrent, Graphs, SVG). The shaders require OpenGL~3.3 (GLSL~330 core) and array textures, which are available on essentially all GPUs of the last decade and also under software rasterizers, albeit slowly. The principal components are:
+\begin{description}
+  \item[\texttt{OpenGLWidget}] owns the GL context, textures, tile cache and camera, assembles the shader program from the GLSL files (\texttt{common}, \texttt{colormaps}, \texttt{healpix}, \texttt{projections}, \texttt{scale}, \texttt{masks}, \texttt{graticule}) and contains the CPU-side geometry for picking and overlays.
+  \item[\texttt{TileCache}] implements the atlas, the page table and the least-recently-used eviction.
+  \item[\texttt{MapExpression}] is the expression compiler and bytecode evaluator.
+  \item[\texttt{MasterSpectrum} and related modules] (\texttt{CrossSpectrum}, \texttt{HarmonicMaps}, \texttt{MultipoleFilter}, \texttt{Smoothing}, \texttt{Resolution}, \texttt{RandomMap}) implement the analysis tools; \texttt{TheorySpectrum} and \texttt{ClassWrap} provide theory curves.
+  \item[Docks and dialogs] (\texttt{PowerSpectrumDock}, \texttt{StatisticsDock}, \texttt{MaskBuilderDock}, \dots) form the user interface; plots are written in QML (Qt Graphs and Qt Quick).
+\end{description}
+Operations that can take long (file loading, transforms, histograms, theory spectra) run on worker threads, and the pixel loops use a shared thread pool. The healpix C++ library, libsharp, CFITSIO, NaMaster and CLASS are included as submodules or vendored sources and are built with the program by CMake; the program also depends on libzip and Qt~6. Settings, including the keyboard shortcuts of almost every command, are stored per user, and the interface can be used with a mouse, with the keyboard, or from the command line.
+
+\section{Limitations and outlook}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{Precision of the pixel lookup.} The projection and lookup are computed in 32-bit floating point in the shader. The angular size of a pixel is about $\sqrt{\pi/3}/\nside\approx1.2\times10^{-4}$~rad at $\nside=8192$, about three orders of magnitude larger than the single-precision resolution of an angle, so errors are far below a pixel except possibly very close to pixel boundaries, where a screen pixel may be assigned to a neighbouring \healpix{} pixel. We have not quantified this effect exhaustively; for the same reason, the maximum zoom is bounded. The displayed pixel boundaries and values are consistent with each other, but the shader is not a replacement for a double-precision \texttt{ang2pix}; the cursor read-out, in contrast, is computed on the CPU.
+  \item \textbf{Precision of values.} The default float32 storage represents the map values of float32 FITS files exactly, but double-precision maps are converted, and the smaller texture formats trade precision for memory; they are intended for viewing only, as all analysis tools use the original data in memory.
+  \item \textbf{Resolution.} Maps are limited to $\nside\le8192$, and the shader's bit masking and the tile streaming assume a power-of-two $\nside$, as in all standard maps; with streaming the video memory is bounded, but the full map is still held in the main memory, as the analysis tools require. The streamed tiles are uploaded on demand, so rapid zooming to a new region briefly shows the coarse level.
+  \item \textbf{Analysis.} The mask-corrected spectrum uses the pseudo-$C_\ell$ estimator with analytic coupling matrices; it does not provide covariances, Monte Carlo transfer functions or noise-bias estimation, and the multipole range is limited by the size of the coupling matrix. For production power spectrum analysis, a scripted pipeline with NaMaster or similar remains appropriate; \hpvis{} is meant for quick, interactive examination and for cross-checking.
+  \item \textbf{Scope.} \hpvis{} displays full-sky \healpix{} maps; it does not handle multi-order coverage maps, HiPS hierarchies, catalogues or three-dimensional data cubes, and has no scripting interface.
+  \item \textbf{Validation.} The numerical results of the analysis tools are those of the underlying libraries, and are not independently validated in this paper; a systematic comparison with \texttt{healpy} and NaMaster and a quantitative performance benchmark (frame rate and memory as a function of $\nside$ and GPU) are still to be done, and we make no quantitative performance claims here.
+\end{itemize}
+Future work includes a scripting interface, support for cut-sky formats such as multi-order coverage maps, catalogue overlays, double-precision lookup for the boundaries of pixels, and a benchmark suite.
+
+\section{Software availability}
+\label{sec:avail}
+
+\hpvis{} is free software under the GNU Affero General Public License v3. The source code, installation instructions and documentation are available from \url{https://github.com/dheerajshenoy/hpvis}, with a home page at \url{https://dheerajshenoy.github.io/hpvis/}. The version described here is 0.1.1. It is developed and tested on Linux; as it depends only on Qt~6 and OpenGL~3.3 and the libraries listed above, it is expected to build on other systems, but we have not tested this.
+
+\section*{Acknowledgements}
+This work makes use of the \healpix{} software and package \citep{Gorski2005}, NaMaster \citep{Alonso2019}, libsharp \citep{Reinecke2013}, CLASS \citep{Blas2011}, CFITSIO and Qt.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
