@@ -5,7 +5,7 @@
 // fine small-scale structure (so zooming in keeps showing detail) and a
 // circular patch of UNSEEN pixels.
 #include <healpix_cxx/healpix_map.h>
-#include "../include/unseen.hpp"
+#include "../include/Unseen.hpp"
 #include <healpix_cxx/healpix_map_fitsio.h>
 
 #include <cmath>

@@ -1,10 +1,10 @@
 #include "argparse.hpp"
-#include "unseen.hpp"
-#include "parallel.hpp"
-#include "fitsinfo.hpp"
-#include "hpvis.hpp"
-#include "npyreader.hpp"
-#include "openglwidget.hpp"
+#include "Unseen.hpp"
+#include "Parallel.hpp"
+#include "FitsInfo.hpp"
+#include "HpVis.hpp"
+#include "NpyReader.hpp"
+#include "OpenGLWidget.hpp"
 
 #include <QApplication>
 #include <algorithm>

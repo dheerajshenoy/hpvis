@@ -255,7 +255,7 @@ First development release.
 ### Units and random maps
 - Tools > Maps > Convert Units...: K, mK and uK as CMB (thermodynamic) or
   Rayleigh-Jeans temperatures, Jy/sr and MJy/sr, at a given frequency
-  (`include/units.hpp`). The source unit is read from the column's FITS
+  (`include/Units.hpp`). The source unit is read from the column's FITS
   `TUNIT`; the converted map remembers its unit.
 - The theory curve of the power spectrum is scaled to the unit in the `TUNIT`
   of the column being analysed (when it is a CMB temperature). The Settings >
@@ -268,7 +268,7 @@ First development release.
 ### Plot export
 - The power spectrum and the histogram export to SVG and PDF as well as PNG.
   SVG and PDF are vector graphics drawn again from the plot's data (axes,
-  ticks, grid, curves, legend) with a QPainter (`include/plotrenderer.hpp`),
+  ticks, grid, curves, legend) with a QPainter (`include/PlotRenderer.hpp`),
   because the Qt Graphs view can only be grabbed as pixels. They show the
   current zoom, scales and compared curves. Needs Qt Svg.
 - Settings > Appearance: "Keep the plot colors in SVG / PDF export" (on by
@@ -282,7 +282,7 @@ First development release.
   the groups, "..." on the items that open a dialog (File > Export Image...)
   and icons on the common items (from the icon theme, with Qt's own icons as
   a fallback).
-- Key bindings are tied to a `Command` enumerator (`include/command.hpp`)
+- Key bindings are tied to a `Command` enumerator (`include/Command.hpp`)
   with a fixed stored name each, not to the menu path, so moving or
   relabelling a menu item no longer loses the key a user set. The stored
   names are the ones the old menu paths gave, so existing keys keep working.
@@ -297,7 +297,7 @@ First development release.
   the right. It covers every menu, dock, tool and setting, the shortcuts, the
   command line, limits and a glossary.
 - Help > About and the About page of the settings show the same text
-  (`include/aboutinfo.hpp`) under an animated banner: a slowly turning conical
+  (`include/AboutInfo.hpp`) under an animated banner: a slowly turning conical
   rainbow behind the name (in the Major Mono Display font). The animation only
   runs while it is visible.
 - The About dialog has three tabs: About, Libraries (the code libraries hpvis
@@ -435,7 +435,7 @@ First development release.
   extension of the chosen format when none is typed.
 
 ### Internals
-- One `UNSEEN` constant and an `isSeen()` test (`include/unseen.hpp`) replace
+- One `UNSEEN` constant and an `isSeen()` test (`include/Unseen.hpp`) replace
   the hardcoded -1.6375e30 / -1e30 values and the four copies of the validity
   check. Pixels count as unseen below half of UNSEEN; the shader keeps an
   equivalent cutoff.
