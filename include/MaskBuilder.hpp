@@ -9,11 +9,19 @@
 
 namespace maskbuilder
 {
+
+enum class DetectMethod
+{
+    SigmaClip,      // global: iterative k-sigma clipping
+    LocalBackground // local: compare to the neighbourhood median
+};
+
 enum class RuleType
 {
     Threshold,   // keep lo <= value <= hi
     GalacticCut, // keep |b| >= latitude
-    Disc         // exclude (or keep) the pixels within a radius of a centre
+    Disc,        // exclude (or keep) the pixels within a radius of a centre
+    Detect,      // flag foreground pixels by detection
 };
 
 // How a rule joins what the rules above it kept
@@ -29,6 +37,17 @@ struct Rule
     RuleType type   = RuleType::Threshold;
     Combine combine = Combine::And; // ignored for the first rule
     bool enabled    = true;
+
+    // Detect
+    DetectMethod detectMethod = DetectMethod::SigmaClip;
+    double sigma              = 3.0; // clip threshold
+    double bgRadius
+        = 2.0; // neighbourhood radius in degrees for LocalBackground
+    int growPixels
+        = 0; // dilate the detected pixels by this many pixels (0 = no dilation)
+    int minBlob = 0; // drop detected blobs smaller than this many pixels (0 =
+                     // no minimum)
+    bool keepDetected = false; // false: the detected pixels are cut out
 
     double lo = 0.0, hi = 0.0; // Threshold
     double latitude = 20.0;    // GalacticCut: degrees

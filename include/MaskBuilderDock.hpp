@@ -18,11 +18,12 @@ class QLabel;
 class QSlider;
 class QListWidget;
 class QPushButton;
+class QSpinBox;
 class QTimer;
 class View;
 
 // Builds a mask for the current tab from a list of rules (threshold, galactic
-// cut, disc), with an optional smooth edge and the sky fraction. The rules
+// cut, disc, foreground detection), with an optional smooth edge and the sky fraction. The rules
 // belong to the tab: each one keeps its own list.
 class MaskBuilderDock : public QDockWidget
 {
@@ -85,6 +86,10 @@ private:
     QDoubleSpinBox *m_lat      = nullptr;
     QDoubleSpinBox *m_radius   = nullptr;
     QComboBox *m_discMode      = nullptr;
+    QDoubleSpinBox *m_sigma    = nullptr;
+    QSpinBox *m_minBlob        = nullptr;
+    QSpinBox *m_grow           = nullptr;
+    QComboBox *m_detectMode    = nullptr;
     QDoubleSpinBox *m_apod     = nullptr;
     QLabel *m_fsky             = nullptr;
     QLabel *m_message          = nullptr;

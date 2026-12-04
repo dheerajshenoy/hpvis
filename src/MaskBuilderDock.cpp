@@ -17,6 +17,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -68,6 +69,8 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     menu->addAction("Galactic cut", this,
                     [this]() { addRule(RuleType::GalacticCut); });
     menu->addAction("Disc", this, [this]() { addRule(RuleType::Disc); });
+    menu->addAction("Detect foreground", this,
+                    [this]() { addRule(RuleType::Detect); });
     add->setMenu(menu);
     m_remove = new QPushButton("Remove");
     m_up     = new QPushButton("Up");
@@ -99,6 +102,26 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     m_radius   = spin(0.0, 180.0, 3, "°");
     m_discMode = new QComboBox();
     m_discMode->addItems({"Cut out the disc", "Keep only the disc"});
+    m_sigma = spin(0.1, 50.0, 2, "σ");
+    m_sigma->setValue(3.0);
+    m_sigma->setToolTip("Flag pixels further than this many standard "
+                        "deviations from the mean. The mean and deviation are "
+                        "recomputed without the flagged pixels until nothing "
+                        "new is flagged, so a bright foreground cannot hide "
+                        "itself.");
+    m_minBlob = new QSpinBox();
+    m_minBlob->setRange(0, 100000000);
+    m_minBlob->setSuffix(" px");
+    m_minBlob->setToolTip("Drop detected groups of touching pixels smaller "
+                          "than this (removes isolated noise). 0: keep all.");
+    m_grow = new QSpinBox();
+    m_grow->setRange(0, 1000);
+    m_grow->setSuffix(" px");
+    m_grow->setToolTip("Grow what is detected by this many pixels, to cover "
+                       "the faint edges of the foreground. 0: no growing.");
+    m_detectMode = new QComboBox();
+    m_detectMode->addItems({"Cut out the detected pixels",
+                            "Keep only the detected pixels"});
     m_form->addRow("Join:", m_combine);
     m_form->addRow("Minimum:", m_lo);
     m_form->addRow("Maximum:", m_hi);
@@ -107,6 +130,10 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     m_form->addRow("Latitude:", m_lat);
     m_form->addRow("Radius:", m_radius);
     m_form->addRow("Disc:", m_discMode);
+    m_form->addRow("Detect above:", m_sigma);
+    m_form->addRow("Minimum blob:", m_minBlob);
+    m_form->addRow("Grow by:", m_grow);
+    m_form->addRow("Detected:", m_detectMode);
     layout->addLayout(m_form);
 
     // Whole mask
@@ -219,8 +246,13 @@ MaskBuilderDock::MaskBuilderDock(QWidget *parent)
     for (QDoubleSpinBox *b : {m_lo, m_hi, m_latitude, m_lon, m_lat, m_radius})
         connect(b, &QDoubleSpinBox::valueChanged, this,
                 [this](double) { editorChanged(); });
-    for (QComboBox *b : {m_combine, m_discMode})
+    for (QComboBox *b : {m_combine, m_discMode, m_detectMode})
         connect(b, &QComboBox::currentIndexChanged, this,
+                [this](int) { editorChanged(); });
+    connect(m_sigma, &QDoubleSpinBox::valueChanged, this,
+            [this](double) { editorChanged(); });
+    for (QSpinBox *b : {m_minBlob, m_grow})
+        connect(b, &QSpinBox::valueChanged, this,
                 [this](int) { editorChanged(); });
     connect(m_apod, &QDoubleSpinBox::valueChanged, this, [this](double v)
     {
@@ -426,6 +458,10 @@ MaskBuilderDock::fillEditor()
     m_lat->setValue(r.lat);
     m_radius->setValue(r.radius);
     m_discMode->setCurrentIndex(r.keepInside ? 1 : 0);
+    m_sigma->setValue(r.sigma);
+    m_minBlob->setValue(r.minBlob);
+    m_grow->setValue(r.growPixels);
+    m_detectMode->setCurrentIndex(r.keepDetected ? 1 : 0);
     m_filling = false;
 }
 
@@ -448,6 +484,10 @@ MaskBuilderDock::updateEditorVisibility()
          {static_cast<QWidget *>(m_lon), static_cast<QWidget *>(m_lat),
           static_cast<QWidget *>(m_radius), static_cast<QWidget *>(m_discMode)})
         show(w, ok && t == RuleType::Disc);
+    for (QWidget *w :
+         {static_cast<QWidget *>(m_sigma), static_cast<QWidget *>(m_minBlob),
+          static_cast<QWidget *>(m_grow), static_cast<QWidget *>(m_detectMode)})
+        show(w, ok && t == RuleType::Detect);
 }
 
 void
@@ -518,6 +558,10 @@ MaskBuilderDock::editorChanged()
     r.lat        = m_lat->value();
     r.radius     = m_radius->value();
     r.keepInside = m_discMode->currentIndex() == 1;
+    r.sigma        = m_sigma->value();
+    r.minBlob      = m_minBlob->value();
+    r.growPixels   = m_grow->value();
+    r.keepDetected = m_detectMode->currentIndex() == 1;
     m_list->item(row)->setText(r.summary(m_view->glWidget()->mapFrame()));
     scheduleCompute();
 }

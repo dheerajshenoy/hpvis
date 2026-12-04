@@ -34,9 +34,185 @@ Rule::summary(SkyFrame frame) const
                        .arg(radius, 0, 'g', 4)
                        .arg(keepInside ? "keep inside" : "cut out");
             break;
+        case RuleType::Detect:
+            text = QString("Detect > %1σ%2%3, %4")
+                       .arg(sigma, 0, 'g', 4)
+                       .arg(minBlob > 0 ? QString(", min blob %1").arg(minBlob)
+                                        : QString())
+                       .arg(growPixels > 0
+                                ? QString(", grow %1").arg(growPixels)
+                                : QString())
+                       .arg(keepDetected ? "keep detected" : "cut out");
+            break;
     }
     return text;
 }
+
+namespace
+{
+std::vector<uint8_t>
+dilate(const std::vector<uint8_t> &flagged, const Healpix_Base &base, int rings)
+{
+    std::vector<uint8_t> out(flagged);
+
+    if (rings <= 0)
+        return out;
+
+    fix_arr<int, 8> neighbors;
+
+    for (int r = 0; r < rings; ++r)
+    {
+        std::vector<uint8_t> next(out);
+
+        for (long i = 0; i < long(out.size()); ++i)
+        {
+            if (out[size_t(i)])
+                continue;
+
+            base.neighbors(i, neighbors);
+
+            for (int k = 0; k < 8; ++k)
+            {
+                if (neighbors[k] < 0)
+                    continue;
+
+                // Is the neighbor flagged? If so, flag this pixel in the next
+                // iteration. We don't want to flag it in this iteration,
+                // because that would cause the dilation to grow by more than
+                // one ring in a single iteration.
+                if (out[size_t(neighbors[k])] != 0)
+                {
+                    next[size_t(i)] = 1;
+                    break;
+                }
+            }
+        }
+
+        out = std::move(next);
+    }
+
+    return out;
+}
+
+std::vector<uint8_t>
+removeSmallBlobs(const std::vector<uint8_t> &flagged, const Healpix_Base &base,
+                 int minBlob)
+{
+    std::vector<uint8_t> out(flagged);
+    if (minBlob <= 1)
+        return out;
+
+    std::vector<uint8_t> visited(flagged.size(), 0);
+    std::vector<long> stack, blob;
+    fix_arr<int, 8> neighbors;
+
+    for (long start = 0; start < long(flagged.size()); ++start)
+    {
+        if (!flagged[size_t(start)] || visited[size_t(start)])
+            continue;
+
+        // Flood fill: collect every flagged pixel connected to `start`
+        blob.clear();
+        stack.push_back(start);
+        visited[size_t(start)] = 1;
+        while (!stack.empty())
+        {
+            const long p = stack.back();
+            stack.pop_back();
+            blob.push_back(p);
+
+            base.neighbors(int(p), neighbors);
+            for (int k = 0; k < 8; ++k)
+            {
+                const long n = neighbors[k];
+                if (n < 0 || !flagged[size_t(n)] || visited[size_t(n)])
+                    continue;
+                visited[size_t(n)] = 1;
+                stack.push_back(n);
+            }
+        }
+
+        if (long(blob.size()) < minBlob)
+            for (long p : blob)
+                out[size_t(p)] = 0;
+    }
+    return out;
+}
+
+// clang-format off
+// k-sigma clipping is a standard way to detect outliers in a distribution. The algorithm is as follows:
+// 1. Compute μ and σ over all seen pixels.
+// 2. Flag pixels with |x − μ| > kσ.
+// 3. Recompute μ and σ over only the unflagged pixels, so the foreground no longer inflates σ.
+// 4. Re-flag using the new, tighter σ.
+// 5. Repeat until the flagged set stops changing, or until a maximum such as 10 to 20 iterations. The cap guards against a rare oscillation.
+// clang-format on
+std::vector<uint8_t>
+detectSigmaClip(const float *m, long npix, double sigma)
+{
+
+    if (npix <= 0 || sigma <= 0.0)
+        return {};
+
+    std::vector<uint8_t> flagged(size_t(npix), 0);
+
+    for (int iter = 0; iter < 20; ++iter)
+    {
+        double sum = 0.0;
+        double var = 0.0;
+        long nseen = 0;
+        long newly = 0;
+
+        for (long i = 0; i < npix; i++)
+        {
+            if (!isSeen(m[i]) || flagged[size_t(i)])
+                continue;
+
+            sum += m[i];
+            nseen++;
+        }
+
+        if (nseen == 0)
+            break;
+
+        const double mean = sum / nseen;
+
+        for (long i = 0; i < npix; ++i)
+        {
+            if (!isSeen(m[i]) || flagged[size_t(i)])
+                continue;
+
+            const double diff = m[i] - mean;
+            var += diff * diff;
+        }
+
+        var /= nseen;
+
+        const double stddev = std::sqrt(var);
+
+        if (stddev <= 0.0)
+            break;
+
+        for (long i = 0; i < npix; ++i)
+        {
+            if (!isSeen(m[i]) || flagged[size_t(i)])
+                continue;
+
+            const double diff = std::abs(m[i] - mean);
+            if (diff > sigma * stddev)
+            {
+                flagged[size_t(i)] = 1;
+                newly++;
+            }
+        }
+
+        if (newly == 0)
+            break;
+    }
+
+    return flagged;
+}
+} // namespace
 
 Result
 build(const Healpix_Map<float> &map, SkyFrame frame,
@@ -100,6 +276,30 @@ build(const Healpix_Map<float> &map, SkyFrame frame,
                         const bool inside = dotprod(base.pix2vec(i), c) >= cosR;
                         r[size_t(i)]      = rule.keepInside ? inside : !inside;
                     }
+                });
+                break;
+            }
+            case RuleType::Detect:
+            {
+                if (rule.sigma <= 0.0)
+                {
+                    result.error = "Detect: sigma must be positive";
+                    return result;
+                }
+                // Flag outliers, then drop speckle, then grow what is left
+                std::vector<uint8_t> det = detectSigmaClip(m, npix, rule.sigma);
+                if (rule.minBlob > 1)
+                    det = removeSmallBlobs(det, base, rule.minBlob);
+                if (rule.growPixels > 0)
+                    det = dilate(det, base, rule.growPixels);
+                // `r` means "keep"; unseen pixels are always dropped
+                parallel::forRange(npix, [&](long begin, long end)
+                {
+                    for (long i = begin; i < end; ++i)
+                        r[size_t(i)]
+                            = isSeen(m[i])
+                              && (rule.keepDetected ? det[size_t(i)] != 0
+                                                    : det[size_t(i)] == 0);
                 });
                 break;
             }
