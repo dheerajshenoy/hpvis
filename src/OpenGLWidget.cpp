@@ -100,6 +100,10 @@ OpenGLWidget::OpenGLWidget(QWidget *parent) : QOpenGLWidget(parent)
 OpenGLWidget::~OpenGLWidget()
 {
     cancelRegionJob(true);
+    // Never shown (e.g. a file that failed to load): no GL context exists, so
+    // there is nothing to free and GL calls would abort
+    if (!isValid())
+        return;
     makeCurrent();
     deleteMapTextures();
     deleteMaskTextures();
