@@ -118,12 +118,11 @@ if (WITH_NAMASTER)
 endif()
 
 
-add_library(nmt SHARED IMPORTED)
-set_target_properties(nmt PROPERTIES
-    IMPORTED_LOCATION ${NMT_PREFIX}/lib/libnmt.so
-    INTERFACE_INCLUDE_DIRECTORIES ${NMT_PREFIX}/include)
-
 if (WITH_NAMASTER)
+    add_library(nmt SHARED IMPORTED)
+    set_target_properties(nmt PROPERTIES
+        IMPORTED_LOCATION ${NMT_PREFIX}/lib/libnmt.so
+        INTERFACE_INCLUDE_DIRECTORIES ${NMT_PREFIX}/include)
     add_dependencies(nmt namaster_ext)
 endif()
 
@@ -295,16 +294,23 @@ add_executable(${PROJECT_NAME}
     include/MasterSpectrum.hpp
 )
 
+if(WITH_NAMASTER)
+    target_link_libraries(${PROJECT_NAME} PRIVATE nmt)
+endif()
+
 # So the executable finds the vendored .so at runtime
 set_target_properties(${PROJECT_NAME} PROPERTIES
-    BUILD_RPATH "${HEALPIX_PREFIX}/lib;${NMT_PREFIX}/lib")
+    BUILD_RPATH "${HEALPIX_PREFIX}/lib")
+if(WITH_NAMASTER)
+    set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY
+        BUILD_RPATH "${NMT_PREFIX}/lib")
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     healpix_cxx
     class_lib
     PkgConfig::CFITSIO
     PkgConfig::LIBZIP
-    nmt
     OpenMP::OpenMP_CXX
     Qt6::Core
     Qt6::Gui
@@ -318,6 +324,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     PROJECT_NAME="${PROJECT_NAME}"
     PROJECT_VERSION="${PROJECT_VERSION}"
+    $<$<BOOL:${WITH_NAMASTER}>:HPVIS_WITH_NAMASTER>
     $<$<CONFIG:Debug>:HPVIS_DEBUG>
     $<$<CONFIG:Release>:HPVIS_RELEASE>
 )

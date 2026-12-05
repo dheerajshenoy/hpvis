@@ -560,6 +560,9 @@ PowerSpectrumDock::initUI()
         "Apply the map's masks as weights and correct the spectra for them\n"
         "(MASTER method: pseudo-C\u2113, mode-coupling matrix, bandpowers).\n"
         "Without it the masks are ignored. Needs a mask in the Masks menu.");
+    if (!master::available)
+        m_maskGroup->setToolTip("hpvis was built without NaMaster support "
+                                "(WITH_NAMASTER=OFF)");
     m_apodCombo = new QComboBox();
     m_apodCombo->addItem("No apodization", 0);
     m_apodCombo->addItem("C1 apodization", 1);
@@ -631,7 +634,8 @@ PowerSpectrumDock::initUI()
         const QSettings settings;
         const MaskCorrection d;
         m_maskGroup->setChecked(
-            settings.value("powerspectrum/maskCorrect", false).toBool());
+            master::available
+            && settings.value("powerspectrum/maskCorrect", false).toBool());
         m_maskOptions->setVisible(m_maskGroup->isChecked());
         const int a = m_apodCombo->findData(
             settings.value("powerspectrum/apodization", 2).toInt());
@@ -1062,7 +1066,7 @@ PowerSpectrumDock::refresh()
     m_lmaxCombo->setEnabled(!busy);
     // The correction options apply when the map has a mask; purification also
     // needs an apodized mask
-    m_maskGroup->setEnabled(have && !busy);
+    m_maskGroup->setEnabled(master::available && have && !busy);
     m_apodScale->setEnabled(m_apodCombo->currentData().toInt() != 0);
     const bool canPurify = m_apodCombo->currentData().toInt() != 0;
     m_purifyECheck->setEnabled(canPurify);

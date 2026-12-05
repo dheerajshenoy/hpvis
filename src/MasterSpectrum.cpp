@@ -13,9 +13,11 @@
 #include <numeric>
 #include <stdexcept>
 
+#ifdef HPVIS_WITH_NAMASTER
 // Last: namaster.h pulls in <complex.h>, whose `I` macro breaks other headers
 #include "NaMaster.hpp"
 #undef I
+#endif
 
 namespace master
 {
@@ -405,6 +407,7 @@ decoupleGroup(const std::vector<Block> &blocks, int ncls, const Bands &bands,
 
 // The coefficients of the mode-coupling matrix for fields of spins s1 and s2
 // (a thin owner around NaMaster's C struct)
+#ifdef HPVIS_WITH_NAMASTER
 struct Coefficients
 {
     nmt_master_calculator *c = nullptr;
@@ -426,6 +429,16 @@ struct Coefficients
     Coefficients(const Coefficients &)            = delete;
     Coefficients &operator=(const Coefficients &) = delete;
 };
+#else
+// Built without NaMaster: compute() refuses to run, so this is never reached
+struct Coefficients
+{
+    Coefficients(int, std::vector<double> &, int, int, bool)
+    {
+        throw std::runtime_error("hpvis was built without NaMaster support");
+    }
+};
+#endif
 
 void
 checkApodization(long npix, Apodization type, double scaleDeg)
@@ -461,6 +474,9 @@ stageCount(const Options &o, bool polarized, bool separatePol)
 Result
 compute(const Input &input, const Options &options, const Hooks &hooks)
 {
+#ifndef HPVIS_WITH_NAMASTER
+    throw std::runtime_error("hpvis was built without NaMaster support");
+#endif
     const int lmax = options.lmax;
     if (lmax < 4)
         throw std::runtime_error("lmax is too small");
@@ -498,9 +514,16 @@ compute(const Input &input, const Options &options, const Hooks &hooks)
             = [&](const Healpix_Map<double> &in, Healpix_Map<double> &out)
         {
             out = Healpix_Map<double>(nside, RING, SET_NSIDE);
+#ifdef HPVIS_WITH_NAMASTER
             nmt_apodize_mask(nside, const_cast<double *>(in.Map().begin()),
                              const_cast<double *>(out.Map().begin()),
                              options.apodizationScale, type);
+#else
+            (void)in;
+            (void)type;
+            throw std::runtime_error(
+                "hpvis was built without NaMaster support");
+#endif
         };
         apodize(input.weights, apodized);
         weights    = &apodized;

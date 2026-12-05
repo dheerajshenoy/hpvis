@@ -18,6 +18,13 @@
 // decoupling) lives here, following pymaster.
 namespace master
 {
+// Whether the mask correction is available (hpvis built with NaMaster)
+#ifdef HPVIS_WITH_NAMASTER
+inline constexpr bool available = true;
+#else
+inline constexpr bool available = false;
+#endif
+
 enum class Apodization
 {
     None,
