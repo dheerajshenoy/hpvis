@@ -62,8 +62,24 @@ The first build is slow because it compiles HEALPix and NaMaster.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `WITH_NAMASTER` | `ON` | Build NaMaster (power spectrum support) |
-| `CMAKE_BUILD_TYPE` | `Release` | Build type |
+| `CMAKE_BUILD_TYPE` | `Release` | Build type (`Debug`, `Release`, `RelWithDebInfo`, `MinSizeRel`) |
+| `HPVIS_SANITIZE` | `OFF` | AddressSanitizer + UBSan in Debug builds |
 | `CMAKE_INSTALL_PREFIX` | `/usr/local` | Where to install |
+
+### Debug and release builds
+
+Presets build into separate directories, so the two do not overwrite each other:
+
+```sh
+cmake --preset release && cmake --build --preset release -j   # build/release
+cmake --preset debug   && cmake --build --preset debug -j     # build/debug
+cmake --preset debug -DHPVIS_SANITIZE=ON                      # with ASan/UBSan
+```
+
+Debug builds use `-O0 -g3` (also for the vendored HEALPix/libsharp) and define
+`HPVIS_DEBUG`; release builds use `-O3 -DNDEBUG`, LTO and define `HPVIS_RELEASE`.
+Switching an existing build directory between types rebuilds the vendored
+libraries.
 
 ## Install
 

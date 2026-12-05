@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(WITH_NAMASTER "Build with NaMaster support" ON)
+option(HPVIS_SANITIZE "Enable AddressSanitizer/UBSan in Debug builds" OFF)
 option(HPVIS_IPO_SUPPORTED "Enable interprocedural optimization (IPO/LTO) if supported" ON)
 
 # Default to a Release build when the user didn't pick a config.
@@ -46,7 +47,12 @@ file(MAKE_DIRECTORY ${HEALPIX_PREFIX}/include ${HEALPIX_PREFIX}/include/healpix_
 # The spherical harmonic transforms dominate the power spectrum, so build the
 # libraries with -O3 (their configure otherwise defaults to -g -O2; it adds
 # -fopenmp itself)
-set(HEALPIX_OPT_FLAGS "-O3")
+# (Debug builds use -O0 -g instead so they can be stepped through.)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(HEALPIX_OPT_FLAGS "-O0 -g")
+else()
+    set(HEALPIX_OPT_FLAGS "-O3")
+endif()
 
 ExternalProject_Add(libsharp_ext
     PREFIX ${CMAKE_BINARY_DIR}/libsharp
@@ -312,15 +318,25 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     PROJECT_NAME="${PROJECT_NAME}"
     PROJECT_VERSION="${PROJECT_VERSION}"
+    $<$<CONFIG:Debug>:HPVIS_DEBUG>
+    $<$<CONFIG:Release>:HPVIS_RELEASE>
 )
 
 # Extra optimization flags on top of the build-type defaults.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(${PROJECT_NAME} PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer>
         $<$<CONFIG:Release>:-O3 -DNDEBUG -fno-plt -ffunction-sections -fdata-sections>
         $<$<CONFIG:RelWithDebInfo>:-O3 -fno-plt -ffunction-sections -fdata-sections>
         -Wall -Wextra -Wpedantic -Werror -Wno-unused-return-value
     )
+
+    if(HPVIS_SANITIZE)
+        target_compile_options(${PROJECT_NAME} PRIVATE
+            $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+        target_link_options(${PROJECT_NAME} PRIVATE
+            $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+    endif()
 
     if (HPVIS_IPO_SUPPORTED)
 	target_link_options(${PROJECT_NAME} PRIVATE
@@ -330,6 +346,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 elseif(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE
+        $<$<CONFIG:Debug>:/Od /Zi>
         $<$<CONFIG:Release>:/O2 /DNDEBUG>
         /W4 /WX
     )
