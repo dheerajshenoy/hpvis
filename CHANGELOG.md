@@ -2,6 +2,12 @@
 
 ## 0.1.1
 
+### Harmonic downgrade
+- Change Resolution through the harmonics removes the mean of the map before
+  the transform and puts it back after, as HEALPix's udgrade_harmonic does.
+  UNSEEN pixels count as the mean instead of as zero, which removes the ringing
+  at the edge of a mask on maps with an offset.
+
 ### Eigen
 - hpvis now depends on Eigen (header-only). The mode-coupling matrix inverse
   and the bandpower windows of the mask correction use Eigen's LU and matrix

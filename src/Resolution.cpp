@@ -13,6 +13,7 @@
 #include <QTextStream>
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace
 {
@@ -70,20 +71,43 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
         = o.lmaxIn > 0 ? std::min(o.lmaxIn, 3 * nsideIn - 1) : 3 * nsideIn - 1;
     const int lmaxOut = std::min(3 * o.nsideOut - 1, lmaxIn);
 
-    // double precision RING copy; UNSEEN / NaN pixels become zero
+    // double precision RING copy. The mean of the seen pixels is removed
+    // first and put back into a_00 after (as HEALPix's udgrade_harmonic
+    // does): UNSEEN / NaN pixels then count as the mean instead of as zero,
+    // which would be a step at the edge of the mask.
     Healpix_Map<double> map(nsideIn, in.Scheme(), SET_NSIDE);
-    const long unseen
-        = parallel::reduceRange<long>(in.Npix(), [&](long begin, long end)
+    struct Tally
     {
-        long bad = 0;
+        long bad   = 0;
+        double sum = 0.0;
+    };
+    const Tally tally
+        = parallel::reduceRange<Tally>(in.Npix(), [&](long begin, long end)
+    {
+        Tally t;
         for (long i = begin; i < end; ++i)
         {
             const bool good = isSeen(in[i]);
-            bad += !good;
+            t.bad += !good;
+            t.sum += good ? double(in[i]) : 0.0;
             map[i] = good ? double(in[i]) : 0.0;
         }
-        return bad;
-    }, [](long &total, const long &part) { total += part; });
+        return t;
+    }, [](Tally &total, const Tally &part)
+    {
+        total.bad += part.bad;
+        total.sum += part.sum;
+    });
+    const long unseen = tally.bad;
+    const long seen   = in.Npix() - unseen;
+    const double mean = seen > 0 ? tally.sum / double(seen) : 0.0;
+    if (mean != 0.0)
+        parallel::forRange(in.Npix(), [&](long begin, long end)
+        {
+            for (long i = begin; i < end; ++i)
+                if (isSeen(in[i]))
+                    map[i] -= mean;
+        });
     if (map.Scheme() == NEST)
         map.swap_scheme();
 
@@ -130,6 +154,9 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
     }
     if (!o.windowIn.empty() || !o.windowOut.empty())
         low.ScaleL(factor);
+    // The mean goes back in after the pixel windows, which would otherwise
+    // scale it (a_00 = mean * sqrt(4 pi))
+    low(0, 0) += xcomplex<double>(mean * std::sqrt(4.0 * std::numbers::pi), 0.0);
 
     Healpix_Map<double> down(o.nsideOut, RING, SET_NSIDE);
     alm2map(low, down);
@@ -173,9 +200,9 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
                    .arg(o.iterations)
                    .arg(lmaxOut);
     if (unseen > 0)
-        r.notes << QString("%1 UNSEEN / NaN pixels were taken as zero in the "
-                           "transform; on a cut sky this leaks power across "
-                           "the edge of the mask.")
+        r.notes << QString("%1 UNSEEN / NaN pixels were set to the mean of "
+                           "the map in the transform; on a cut sky this still "
+                           "leaks power across the edge of the mask.")
                        .arg(unseen);
     if (o.windowIn.empty() && o.windowOut.empty())
         r.notes << "No pixel window function was applied.";
