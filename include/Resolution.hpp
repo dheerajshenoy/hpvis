@@ -10,10 +10,12 @@
 enum class DowngradeMethod
 {
     // Average of the sub-pixels, like healpy's ud_grade. Fast, but power above
-    // the new resolution is aliased into the map.
+    // the new resolution is aliased into the map. Downgrade only.
     Pixel,
     // map2alm, drop the a_lm above the new resolution's l_max, alm2map. Acts
     // as a low-pass filter, so there is no aliasing, but it is much slower.
+    // The only method that can also raise the resolution (the map stays
+    // band-limited at the input's l_max).
     Harmonic
 };
 
@@ -49,8 +51,9 @@ struct DowngradeResult
     QString error;
 };
 
-// Lowers the resolution of `in` to options.nsideOut (a power of two, smaller
-// than the input's). The result has the input's pixel ordering. Blocking
+// Changes the resolution of `in` to options.nsideOut (a power of two,
+// different from the input's; a larger one needs the harmonic method). The
+// result has the input's pixel ordering. Blocking
 // (the harmonic method can take minutes for large maps): run it on a worker
 // thread.
 DowngradeResult
@@ -69,4 +72,4 @@ readPixelWindow(const QString &path);
 // Rough memory the harmonic method needs, in bytes (a double copy of the map
 // plus the a_lm), for the dialog's warning
 double
-harmonicMemoryEstimate(int nsideIn, int lmaxIn);
+harmonicMemoryEstimate(int nsideIn, int lmaxIn, int nsideOut = 0);

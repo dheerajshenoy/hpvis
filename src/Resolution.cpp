@@ -180,7 +180,9 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
                 valid[i] = isSeen(in[i]) ? 1.0f : 0.0f;
         });
         Healpix_Map<float> frac(o.nsideOut, in.Scheme(), SET_NSIDE);
-        frac.Import_degrade(valid, false); // mean of 1 / 0 = valid fraction
+        // Downgrade: the mean of 1 / 0 is the valid fraction. Upgrade: each
+        // pixel copies its parent's.
+        frac.Import(valid, false);
         if (frac.Scheme() == NEST)
             frac.swap_scheme();
         parallel::forRange(out->Npix(), [&](long begin, long end)
@@ -199,6 +201,11 @@ harmonicDowngrade(const Healpix_Map<float> &in, const DowngradeOptions &o)
                    .arg(lmaxIn)
                    .arg(o.iterations)
                    .arg(lmaxOut);
+    if (o.nsideOut > nsideIn)
+        r.notes << QString("Upgraded: the map is band-limited at l = %1, so "
+                           "the new pixels interpolate it and add no "
+                           "small-scale information.")
+                       .arg(lmaxOut);
     if (unseen > 0)
         r.notes << QString("%1 UNSEEN / NaN pixels were set to the mean of "
                            "the map in the transform; on a cut sky this still "
@@ -333,9 +340,12 @@ downgradeMap(const Healpix_Map<float> &in, const DowngradeOptions &o)
     {
         if (in.Npix() == 0)
             throw PlanckError("there is no map");
-        if (!isPowerOfTwo(o.nsideOut) || o.nsideOut >= in.Nside())
-            throw PlanckError("the new nside must be a power of two smaller "
-                              "than the map's");
+        if (!isPowerOfTwo(o.nsideOut) || o.nsideOut == in.Nside())
+            throw PlanckError("the new nside must be a power of two "
+                              "different from the map's");
+        if (o.nsideOut > in.Nside() && o.method != DowngradeMethod::Harmonic)
+            throw PlanckError("raising the resolution needs the harmonic "
+                              "method");
         r = o.method == DowngradeMethod::Pixel ? pixelDowngrade(in, o)
                                                : harmonicDowngrade(in, o);
     }
@@ -355,11 +365,13 @@ downgradeMap(const Healpix_Map<float> &in, const DowngradeOptions &o)
 }
 
 double
-harmonicMemoryEstimate(int nsideIn, int lmaxIn)
+harmonicMemoryEstimate(int nsideIn, int lmaxIn, int nsideOut)
 {
     const double npix = 12.0 * nsideIn * nsideIn;
     const double alm  = double(lmaxIn + 1) * (lmaxIn + 2) / 2.0 * 16.0;
+    // the output: a double map to synthesize into, and the float result
+    const double out = 12.0 * double(nsideOut) * nsideOut * (8.0 + 4.0);
     // the double copy, the float input, and the a_lm (plus libsharp's work
     // arrays, about the size of the map again)
-    return npix * (8.0 + 4.0 + 8.0) + alm;
+    return npix * (8.0 + 4.0 + 8.0) + alm + out;
 }

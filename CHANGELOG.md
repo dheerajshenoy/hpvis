@@ -2,6 +2,11 @@
 
 ## 0.1.1
 
+### Harmonic upgrade
+- Change Resolution can raise the nside (up to 8192) through the harmonics.
+  The map stays band-limited at the input's l max, so the result is a smooth
+  interpolation. The pixel-average method remains downgrade-only.
+
 ### Harmonic downgrade
 - Change Resolution through the harmonics removes the mean of the map before
   the transform and puts it back after, as HEALPix's udgrade_harmonic does.

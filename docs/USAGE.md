@@ -474,7 +474,8 @@ the expression has no finite value there (a division by zero, for example).
 
 ### Change Resolution
 
-**Tools > Maps > Change Resolution...** lowers the nside of the current map.
+**Tools > Maps > Change Resolution...** changes the nside of the current map,
+down or (with the harmonic method) up.
 
 - **Average the pixels:** the mean of the sub-pixels, like healpy's `ud_grade`.
   Optionally a pixel becomes UNSEEN when any of its sub-pixels is. Power above
@@ -485,6 +486,10 @@ the expression has no finite value there (a division by zero, for example).
   function* of the input is divided out and the output's multiplied in (read
   from a FITS table such as HEALPix's `pixel_window_n*.fits`, a `.npy` array or
   a text file).
+- **Upgrading:** pick a larger nside (listed after the smaller ones). Only the
+  harmonic method can do this; it is selected for you. The map is band-limited
+  at the input's ℓ max, so the new pixels interpolate it and add no
+  small-scale information.
 - **Columns** (shown when the HDU has more than one map column, e.g. T, Q and
   U) lists them with a tick box each, all ticked at first. Only the ticked ones
   are changed. The result is **one tab** with those columns, which you switch

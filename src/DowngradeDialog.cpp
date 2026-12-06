@@ -22,6 +22,11 @@
 #include <QVBoxLayout>
 #include <QtConcurrent>
 
+namespace
+{
+constexpr long kMaxNside = 8192; // the largest nside an upgrade offers
+}
+
 DowngradeDialog::DowngradeDialog(std::function<View *()> currentView,
                                  QWidget *parent)
     : QDialog(parent), m_currentView(std::move(currentView))
@@ -76,7 +81,8 @@ DowngradeDialog::DowngradeDialog(std::function<View *()> currentView,
     m_harmRadio->setToolTip("Transforms the map to a_lm, removes the modes "
                             "the new resolution cannot hold and transforms "
                             "back: a proper low-pass filter. Slow for large "
-                            "maps.");
+                            "maps. The only method that can raise the "
+                            "resolution.");
     methodLay->addWidget(m_harmRadio);
 
     auto *harmForm = new QFormLayout();
@@ -189,10 +195,9 @@ DowngradeDialog::refresh()
     m_nsideCombo->clear();
     m_title->setProperty("auto", true); // a new map gets a new default title
     m_nside = map ? map->Nside() : 0;
-    if (!map || m_nside < 2)
+    if (!map)
     {
-        m_source->setText(map ? "This map is already at nside 1."
-                              : "Open a map first.");
+        m_source->setText("Open a map first.");
         m_computeButton->setEnabled(false);
         m_title->clear();
         updateOptions();
@@ -225,6 +230,11 @@ DowngradeDialog::refresh()
     for (long n = m_nside / 2; n >= 1; n /= 2)
         m_nsideCombo->addItem(QString("%1  (%2 pixels)").arg(n).arg(12 * n * n),
                               int(n));
+    // Upgrades come after the downgrades, so a downgrade stays the default
+    for (long n = m_nside * 2; n <= kMaxNside; n *= 2)
+        m_nsideCombo->addItem(
+            QString("%1  (%2 pixels, upgrade)").arg(n).arg(12 * n * n),
+            int(n));
     m_computeButton->setEnabled(!m_busy);
 
     QSignalBlocker block(m_lmax);
@@ -236,6 +246,12 @@ DowngradeDialog::refresh()
 void
 DowngradeDialog::updateOptions()
 {
+    // An upgrade has no pixel-average version: the harmonic method is the
+    // only one that can do it
+    const bool upgrade = m_nside > 0 && nsideOut() > m_nside;
+    m_pixelRadio->setEnabled(!upgrade);
+    if (upgrade && !m_harmRadio->isChecked())
+        m_harmRadio->setChecked(true);
     const bool harmonic = m_harmRadio->isChecked();
     m_pessimistic->setEnabled(!harmonic);
     m_iterations->setEnabled(harmonic);
@@ -244,7 +260,7 @@ DowngradeDialog::updateOptions()
     m_windowIn->setEnabled(harmonic);
     m_windowOut->setEnabled(harmonic);
 
-    if (m_nside < 2 || m_nsideCombo->count() == 0)
+    if (m_nsideCombo->count() == 0)
     {
         m_hint->clear();
         return;
@@ -262,11 +278,13 @@ DowngradeDialog::updateOptions()
 
     if (harmonic)
     {
-        const double gb = harmonicMemoryEstimate(int(m_nside), m_lmax->value())
-                          / (1024.0 * 1024.0 * 1024.0);
+        const double gb
+            = harmonicMemoryEstimate(int(m_nside), m_lmax->value(), out)
+              / (1024.0 * 1024.0 * 1024.0);
         m_hint->setText(
-            QString("Keeps l up to %1. Needs roughly %2 GB of memory; this can "
+            QString("%1 l up to %2. Needs roughly %3 GB of memory; this can "
                     "take a long time above nside 1024.")
+                .arg(upgrade ? "Band-limited at" : "Keeps")
                 .arg(std::min(3 * out - 1, m_lmax->value()))
                 .arg(gb, 0, 'f', gb < 10 ? 1 : 0));
     }
