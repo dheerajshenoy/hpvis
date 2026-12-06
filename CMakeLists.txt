@@ -25,6 +25,7 @@ set(HEALPIX_ROOT ${CMAKE_SOURCE_DIR}/thirdparty/healpix)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGLWidgets Concurrent Graphs Svg)
 find_package(OpenMP REQUIRED)
 find_package(PkgConfig REQUIRED)
+find_package(Eigen3 REQUIRED NO_MODULE)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -309,6 +310,7 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE
     healpix_cxx
     class_lib
+    Eigen3::Eigen
     PkgConfig::CFITSIO
     PkgConfig::LIBZIP
     OpenMP::OpenMP_CXX

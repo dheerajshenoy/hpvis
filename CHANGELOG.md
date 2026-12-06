@@ -2,6 +2,11 @@
 
 ## 0.1.1
 
+### Eigen
+- hpvis now depends on Eigen (header-only). The mode-coupling matrix inverse
+  and the bandpower windows of the mask correction use Eigen's LU and matrix
+  products instead of hand-written loops.
+
 ### Map texture format
 - Settings > General > *Map texture format* chooses how map values are stored
   on the GPU: 32-bit float (default, exact), 16-bit float, 16-bit normalized or

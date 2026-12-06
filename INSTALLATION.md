@@ -8,6 +8,7 @@
 | CMake 3.22+, `make`, `pkg-config` | build system |
 | Qt 6 (Core, Gui, Widgets, OpenGLWidgets, Concurrent, Graphs) | GUI |
 | OpenMP | parallel code |
+| **Eigen** 3.4+ | dense linear algebra (header-only; system package required) |
 | **CFITSIO** | reading and writing FITS files (system package required) |
 | **libzip** | reading `.npz` files (system package required) |
 | autoconf, automake, libtool | building the vendored HEALPix, libsharp and NaMaster |
@@ -21,7 +22,7 @@ to install them.
 ### Arch Linux
 
 ```sh
-sudo pacman -S base-devel cmake git pkgconf qt6-base qt6-graphs cfitsio libzip \
+sudo pacman -S base-devel cmake git pkgconf qt6-base qt6-graphs cfitsio libzip eigen \
     gsl fftw cblas-openblas autoconf automake libtool pandoc
 ```
 
@@ -30,7 +31,7 @@ sudo pacman -S base-devel cmake git pkgconf qt6-base qt6-graphs cfitsio libzip \
 ```sh
 sudo apt install build-essential cmake git pkg-config qt6-base-dev \
     qt6-graphs-dev libgl-dev libcfitsio-dev libzip-dev libgsl-dev libfftw3-dev \
-    libopenblas-dev autoconf automake libtool pandoc
+    libopenblas-dev libeigen3-dev autoconf automake libtool pandoc
 ```
 
 ### Fedora
@@ -38,7 +39,7 @@ sudo apt install build-essential cmake git pkg-config qt6-base-dev \
 ```sh
 sudo dnf install gcc-c++ cmake git pkgconf-pkg-config qt6-qtbase-devel \
     qt6-qtgraphs-devel cfitsio-devel libzip-devel gsl-devel fftw-devel openblas-devel \
-    autoconf automake libtool pandoc
+    eigen3-devel autoconf automake libtool pandoc
 ```
 
 Package names vary between distributions and releases; if a name is not

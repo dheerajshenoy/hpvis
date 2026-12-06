@@ -6,6 +6,7 @@
 #include "healpix_cxx/arr.h"
 #include "healpix_cxx/xcomplex.h"
 
+#include <Eigen/Dense>
 #include <QtConcurrent>
 #include <algorithm>
 #include <cmath>
@@ -235,84 +236,32 @@ struct Block
     const double *const *xi = nullptr; // xi[l][l']
 };
 
-// Inverts the n x n matrix (row-major) by Gauss-Jordan elimination with
-// partial pivoting. Returns the inverse and the 1-norm condition number.
-std::vector<double>
-invert(std::vector<double> a, long n, double &condition)
+using RowMatrix
+    = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
+
+// The 1-norm: the largest column sum
+double
+norm1(const Eigen::Ref<const RowMatrix> &m)
 {
-    // 1-norm of the original: the largest column sum
-    double normA = 0.0;
-    for (long j = 0; j < n; ++j)
-    {
-        double s = 0.0;
-        for (long i = 0; i < n; ++i)
-            s += std::abs(a[size_t(i * n + j)]);
-        normA = std::max(normA, s);
-    }
+    return m.cwiseAbs().colwise().sum().maxCoeff();
+}
 
-    std::vector<double> inv(size_t(n * n), 0.0);
-    for (long i = 0; i < n; ++i)
-        inv[size_t(i * n + i)] = 1.0;
-
-    for (long k = 0; k < n; ++k)
-    {
-        long pivot      = k;
-        double pivotAbs = std::abs(a[size_t(k * n + k)]);
-        for (long i = k + 1; i < n; ++i)
-        {
-            const double v = std::abs(a[size_t(i * n + k)]);
-            if (v > pivotAbs)
-            {
-                pivotAbs = v;
-                pivot    = i;
-            }
-        }
-        if (pivotAbs <= 1e-14 * normA || pivotAbs == 0.0)
-            throw std::runtime_error(
-                "The mode-coupling matrix cannot be inverted: the mask "
-                "leaves too little sky for these bandpowers. Use wider "
-                "bandpowers or a larger mask.");
-        if (pivot != k)
-            for (long j = 0; j < n; ++j)
-            {
-                std::swap(a[size_t(k * n + j)], a[size_t(pivot * n + j)]);
-                std::swap(inv[size_t(k * n + j)], inv[size_t(pivot * n + j)]);
-            }
-        const double scale = 1.0 / a[size_t(k * n + k)];
-        for (long j = 0; j < n; ++j)
-        {
-            a[size_t(k * n + j)] *= scale;
-            inv[size_t(k * n + j)] *= scale;
-        }
-        auto eliminate = [&](long i)
-        {
-            if (i == k)
-                return;
-            const double f = a[size_t(i * n + k)];
-            if (f == 0.0)
-                return;
-            for (long j = 0; j < n; ++j)
-            {
-                a[size_t(i * n + j)] -= f * a[size_t(k * n + j)];
-                inv[size_t(i * n + j)] -= f * inv[size_t(k * n + j)];
-            }
-        };
-        if (n >= 256)
-            parallelFor(n, eliminate);
-        else
-            for (long i = 0; i < n; ++i)
-                eliminate(i);
-    }
-
-    double normInv = 0.0;
-    for (long j = 0; j < n; ++j)
-    {
-        double s = 0.0;
-        for (long i = 0; i < n; ++i)
-            s += std::abs(inv[size_t(i * n + j)]);
-        normInv = std::max(normInv, s);
-    }
-    condition = normA * normInv;
+// Inverts a square matrix by LU decomposition with partial pivoting. Returns
+// the inverse and the 1-norm condition number.
+RowMatrix
+invert(const Eigen::Ref<const RowMatrix> &a, double &condition)
+{
+    const double normA = norm1(a);
+    const Eigen::PartialPivLU<RowMatrix> lu(a);
+    // The diagonal of U holds the pivots
+    const double smallest = lu.matrixLU().diagonal().cwiseAbs().minCoeff();
+    if (!(smallest > 1e-14 * normA))
+        throw std::runtime_error(
+            "The mode-coupling matrix cannot be inverted: the mask "
+            "leaves too little sky for these bandpowers. Use wider "
+            "bandpowers or a larger mask.");
+    RowMatrix inv = lu.inverse();
+    condition     = normA * norm1(inv);
     return inv;
 }
 
@@ -362,26 +311,16 @@ decoupleGroup(const std::vector<Block> &blocks, int ncls, const Bands &bands,
                     dst[b3 * ncls + c] += src[l3 * ncls + c];
     });
 
-    const std::vector<double> inverse = invert(binned, n, condition);
+    const RowMatrix inverse
+        = invert(Eigen::Map<const RowMatrix>(binned.data(), n, n), condition);
 
     // Windows: inverse x one-sided
     windows.ncls   = ncls;
     windows.nbands = int(nb);
     windows.lmax   = lmax;
-    windows.data.assign(size_t(n * m), 0.0);
-    parallelFor(n, [&](long i)
-    {
-        double *out = &windows.data[size_t(i * m)];
-        for (long k = 0; k < n; ++k)
-        {
-            const double f = inverse[size_t(i * n + k)];
-            if (f == 0.0)
-                continue;
-            const double *src = &oneSided[size_t(k * m)];
-            for (long j = 0; j < m; ++j)
-                out[j] += f * src[j];
-        }
-    });
+    windows.data.resize(size_t(n * m));
+    Eigen::Map<RowMatrix>(windows.data.data(), n, m).noalias()
+        = inverse * Eigen::Map<const RowMatrix>(oneSided.data(), n, m);
 
     // Binned pseudo-spectra, then the solution
     std::vector<double> rhs(size_t(n), 0.0);
@@ -394,15 +333,9 @@ decoupleGroup(const std::vector<Block> &blocks, int ncls, const Bands &bands,
                 s += pseudo[size_t(i)][size_t(l)];
             rhs[size_t(b * ncls + i)] = s * w;
         }
-    std::vector<double> out(size_t(n), 0.0);
-    for (long i = 0; i < n; ++i)
-    {
-        double s = 0.0;
-        for (long k = 0; k < n; ++k)
-            s += inverse[size_t(i * n + k)] * rhs[size_t(k)];
-        out[size_t(i)] = s;
-    }
-    return out;
+    const Eigen::VectorXd solution
+        = inverse * Eigen::Map<const Eigen::VectorXd>(rhs.data(), n);
+    return std::vector<double>(solution.data(), solution.data() + n);
 }
 
 // The coefficients of the mode-coupling matrix for fields of spins s1 and s2
